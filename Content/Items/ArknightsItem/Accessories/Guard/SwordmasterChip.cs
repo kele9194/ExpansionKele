@@ -1,9 +1,7 @@
-using System.Collections.Generic;
-using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
+using ExpansionKele.Content.Customs.Arknights;
 using ExpansionKele.Content.Items.ArknightsItem.Materials;
 
 namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
@@ -24,7 +22,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
     /// <para/>
     /// 连击窗口 3 秒：超过这个时间没有新的命中就断开。空挥不会主动打断，只有「长时间不命中」才算断连。
     /// </summary>
-    public class SwordmasterChip : ModItem
+    public class SwordmasterChip : ChipItemBase
     {
         /// <summary>装备档：近战攻速加成（加算池）。</summary>
         public const float EquippedAttackSpeedBonus = 0.10f;
@@ -44,27 +42,13 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// <summary>连击窗口（帧）：3 秒内没有新的命中则断开。</summary>
         public const int ComboWindow = 180;
 
-        public override string LocalizationCategory => "Items.ArknightsItem.Accessories";
+        /// <summary>剑豪芯片的状态类。</summary>
+        protected override ChipPlayerBase GetChipPlayer(Player player)
+            => player.GetModPlayer<SwordmasterChipPlayer>();
 
-        public override void SetDefaults()
-        {
-            Item.width = 24;
-            Item.height = 24;
-            Item.value = Item.buyPrice(gold: 1);
-            Item.rare = ItemRarityID.LightPurple;
-            Item.accessory = true;
-        }
+        protected override int Rarity => ItemRarityID.LightPurple;
 
-        public override void UpdateAccessory(Player player, bool hideVisual)
-        {
-            player.GetModPlayer<SwordmasterChipPlayer>().chipEquipped = true;
-        }
-
-        public override void UpdateInventory(Player player)
-        {
-            if (Item.favorited)
-                player.GetModPlayer<SwordmasterChipPlayer>().chipFavorited = true;
-        }
+        protected override int SellPrice => Item.buyPrice(gold: 1);
 
         public override void AddRecipes()
         {
@@ -75,27 +59,14 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 .AddTile(TileID.MythrilAnvil)
                 .Register();
         }
-
-        public override void ModifyTooltips(List<TooltipLine> tooltips)
-        {
-            SwordmasterChipPlayer.AddDynamicTooltips(tooltips, Mod);
-        }
     }
 
     /// <summary>剑豪芯片的状态：一档装备 / 一档收藏。</summary>
-    public class SwordmasterChipPlayer : ModPlayer
+    public class SwordmasterChipPlayer : ChipPlayerBase
     {
-        /// <summary>本帧是否装备了剑豪芯片。</summary>
-        public bool chipEquipped;
+        protected override int ChipType => ModContent.ItemType<SwordmasterChip>();
 
-        /// <summary>本帧是否有剑豪芯片被收藏在背包里。</summary>
-        public bool chipFavorited;
-
-        /// <summary>本帧是否装备了剑豪芯片模组（预留）。</summary>
-        public bool moduleEquipped;
-
-        /// <summary>本帧是否有剑豪芯片模组被收藏（预留）。</summary>
-        public bool moduleFavorited;
+        public override int Subclass => (int)GuardSubclass.Swordmaster;
 
         /// <summary>连续命中的挥动次数（0 ~ ThirdStrikeInterval-1）。</summary>
         private int _comboCount;
@@ -108,23 +79,6 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
 
         /// <summary>本次挥动是否是第三击。</summary>
         private bool _thirdStrike;
-
-        /// <summary>
-        /// 生效档位：0 = 无，1 = 收藏芯片，2 = 收藏模组，3 = 装备芯片，4 = 装备模组。
-        /// </summary>
-        public int Level =>
-            moduleEquipped ? 4 : chipEquipped ? 3 : moduleFavorited ? 2 : chipFavorited ? 1 : 0;
-
-        /// <summary>是否处于装备档（3 / 4）。</summary>
-        public bool IsEquipped => Level >= 3;
-
-        public override void ResetEffects()
-        {
-            chipEquipped = false;
-            chipFavorited = false;
-            moduleEquipped = false;
-            moduleFavorited = false;
-        }
 
         public override void PostUpdate()
         {
@@ -187,28 +141,5 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 : SwordmasterChip.FavoritedThirdStrikeMultiplier;
         }
 
-        /// <summary>
-        /// 默认只显示当前生效的那一套（未激活时预览装备档），
-        /// 按住 Shift 时同时展开装备与收藏两套完整效果。
-        /// </summary>
-        public static void AddDynamicTooltips(List<TooltipLine> tooltips, Mod mod)
-        {
-            const string baseKey = "Mods.ExpansionKele.Items.ArknightsItem.Accessories.SwordmasterChip.";
-
-            bool expanded = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
-            int level = Main.LocalPlayer.GetModPlayer<SwordmasterChipPlayer>().Level;
-
-            string head = Language.GetTextValue(baseKey + "InactiveHint");
-            string equipped = Language.GetTextValue(baseKey + "EquippedDetailed");
-            string favorited = Language.GetTextValue(baseKey + "FavoritedDetailed");
-            string noStack = Language.GetTextValue(baseKey + "NoStackHint");
-
-            string body = expanded
-                ? head + "\n" + equipped + "\n" + favorited + "\n" + noStack
-                : head + "\n" + (level == 1 || level == 2 ? favorited : equipped) + "\n" + noStack + "\n"
-                    + Language.GetTextValue(baseKey + "ShiftHint");
-
-            tooltips.Add(new TooltipLine(mod, "SwordmasterChipDynamic", body));
-        }
     }
 }

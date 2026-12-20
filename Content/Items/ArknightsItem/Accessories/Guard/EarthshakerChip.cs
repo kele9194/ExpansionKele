@@ -1,10 +1,8 @@
-using System.Collections.Generic;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
+using ExpansionKele.Content.Customs.Arknights;
 using ExpansionKele.Content.Items.ArknightsItem.Materials;
 using ExpansionKele.Content.Projectiles.MeleeProj;
 
@@ -24,7 +22,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
     /// 每次挥动只触发一次：近战一次挥动会对多个目标调用 <see cref="OnHitNPC"/>，
     /// 不做去重的话砍到 3 个敌人会炸出 3 份范围伤害。
     /// </summary>
-    public class EarthshakerChip : ModItem
+    public class EarthshakerChip : ChipItemBase
     {
         /// <summary>装备档：常驻近战伤害加成（加算池）。</summary>
         public const float EquippedMeleeBonus = 0.10f;
@@ -38,27 +36,13 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// <summary>收藏档：溅射伤害占武器面板的比例。</summary>
         public const float FavoritedBlastRatio = 0.2f;
 
-        public override string LocalizationCategory => "Items.ArknightsItem.Accessories";
+        /// <summary>撼地者芯片的状态类。</summary>
+        protected override ChipPlayerBase GetChipPlayer(Player player)
+            => player.GetModPlayer<EarthshakerChipPlayer>();
 
-        public override void SetDefaults()
-        {
-            Item.width = 24;
-            Item.height = 24;
-            Item.value = Item.buyPrice(gold: 1);
-            Item.rare = ItemRarityID.LightRed;
-            Item.accessory = true;
-        }
+        protected override int Rarity => ItemRarityID.LightRed;
 
-        public override void UpdateAccessory(Player player, bool hideVisual)
-        {
-            player.GetModPlayer<EarthshakerChipPlayer>().chipEquipped = true;
-        }
-
-        public override void UpdateInventory(Player player)
-        {
-            if (Item.favorited)
-                player.GetModPlayer<EarthshakerChipPlayer>().chipFavorited = true;
-        }
+        protected override int SellPrice => Item.buyPrice(gold: 1);
 
         public override void AddRecipes()
         {
@@ -69,39 +53,17 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 .AddTile(TileID.MythrilAnvil)
                 .Register();
         }
-
-        public override void ModifyTooltips(List<TooltipLine> tooltips)
-        {
-            EarthshakerChipPlayer.AddDynamicTooltips(tooltips, Mod);
-        }
     }
 
     /// <summary>撼地者芯片的状态：一档装备 / 一档收藏。</summary>
-    public class EarthshakerChipPlayer : ModPlayer
+    public class EarthshakerChipPlayer : ChipPlayerBase
     {
-        /// <summary>本帧是否装备了撼地者芯片。</summary>
-        public bool chipEquipped;
+        protected override int ChipType => ModContent.ItemType<EarthshakerChip>();
 
-        /// <summary>本帧是否有撼地者芯片被收藏在背包里。</summary>
-        public bool chipFavorited;
-
-        /// <summary>本帧是否装备了撼地者芯片模组（预留）。</summary>
-        public bool moduleEquipped;
-
-        /// <summary>本帧是否有撼地者芯片模组被收藏（预留）。</summary>
-        public bool moduleFavorited;
+        public override int Subclass => (int)GuardSubclass.Earthshaker;
 
         /// <summary>本次挥动是否已经炸过，用于避免多目标命中时重复触发。</summary>
         private bool _triggeredThisSwing;
-
-        /// <summary>
-        /// 生效档位：0 = 无，1 = 收藏芯片，2 = 收藏模组，3 = 装备芯片，4 = 装备模组。
-        /// </summary>
-        public int Level =>
-            moduleEquipped ? 4 : chipEquipped ? 3 : moduleFavorited ? 2 : chipFavorited ? 1 : 0;
-
-        /// <summary>是否处于装备档（3 / 4）。</summary>
-        public bool IsEquipped => Level >= 3;
 
         /// <summary>本帧的溅射伤害比例（0 = 不触发）。</summary>
         public float BlastRatio
@@ -117,14 +79,6 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
 
                 return 0f;
             }
-        }
-
-        public override void ResetEffects()
-        {
-            chipEquipped = false;
-            chipFavorited = false;
-            moduleEquipped = false;
-            moduleFavorited = false;
         }
 
         public override void PostUpdate()
@@ -178,28 +132,5 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 ai0: target.whoAmI);
         }
 
-        /// <summary>
-        /// 默认只显示当前生效的那一套（未激活时预览装备档），
-        /// 按住 Shift 时同时展开装备与收藏两套完整效果。
-        /// </summary>
-        public static void AddDynamicTooltips(List<TooltipLine> tooltips, Mod mod)
-        {
-            const string baseKey = "Mods.ExpansionKele.Items.ArknightsItem.Accessories.EarthshakerChip.";
-
-            bool expanded = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
-            int level = Main.LocalPlayer.GetModPlayer<EarthshakerChipPlayer>().Level;
-
-            string head = Language.GetTextValue(baseKey + "InactiveHint");
-            string equipped = Language.GetTextValue(baseKey + "EquippedDetailed");
-            string favorited = Language.GetTextValue(baseKey + "FavoritedDetailed");
-            string noStack = Language.GetTextValue(baseKey + "NoStackHint");
-
-            string body = expanded
-                ? head + "\n" + equipped + "\n" + favorited + "\n" + noStack
-                : head + "\n" + (level == 1 || level == 2 ? favorited : equipped) + "\n" + noStack + "\n"
-                    + Language.GetTextValue(baseKey + "ShiftHint");
-
-            tooltips.Add(new TooltipLine(mod, "EarthshakerChipDynamic", body));
-        }
     }
 }

@@ -48,11 +48,15 @@ namespace ExpansionKele.Content.Customs
         }
 
         /// <summary>
-        /// 装备更新后处理防御修改
-        /// 在装备效果处理完成后调用，应用所有累积的防御修改
-        /// 修改顺序：先应用加法加成，再应用乘法倍率
+        /// 应用防御修改。
+        /// <para>放在 <c>PostUpdateMiscEffects</c> 而不是 <c>PostUpdateEquips</c>：后者与其它 ModPlayer 的
+        /// <c>PostUpdateEquips</c> 同属一个批次、遍历顺序不保证。设置方若排在后面，本帧就会漏读，
+        /// 下一帧又被 <see cref="ResetEffects"/> 清空，表现为「代码写了却完全不生效」。
+        /// 这个钩子晚于全部 <c>UpdateEquips</c> / <c>PostUpdateEquips</c>，而 <c>statDefense</c>
+        /// 之后不会再被重算，是「所有防御加成算完之后」的确定位置。</para>
+        /// 修改顺序：先应用加法加成，再应用乘法倍率。
         /// </summary>
-        public override void PostUpdateEquips()
+        public override void PostUpdateMiscEffects()
         {
             // 应用防御加成（加法）
             if (hasAdditiveDefenseBonus)

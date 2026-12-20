@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
+using ExpansionKele.Content.Buff;
 using ExpansionKele.Content.Customs;
+using ExpansionKele.Content.Customs.Arknights;
 using ExpansionKele.Content.Items.ArknightsItem.Materials;
 using ExpansionKele.Global;
 
@@ -23,7 +23,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
     /// 回血基数是<b>已损生命</b>而不是最大生命 —— 满血时回不了，越残回得越多，
     /// 与武者（最大生命 2%，稳定续航）正好互补。
     /// </summary>
-    public class ReaperChip : ModItem
+    public class ReaperChip : ChipItemBase
     {
         /// <summary>装备档：每次回血占「已损生命」的比例。</summary>
         public const float EquippedHealRatio = 0.03f;
@@ -50,26 +50,21 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// <summary>增益 / 减益持续时间（帧）：10 秒。</summary>
         public const int EffectDuration = 600;
 
-        public override string LocalizationCategory => "Items.ArknightsItem.Accessories";
+        /// <summary>收割者芯片的状态类。</summary>
+        protected override ChipPlayerBase GetChipPlayer(Player player)
+            => player.GetModPlayer<ReaperChipPlayer>();
 
-        public override void SetDefaults()
-        {
-            Item.width = 24;
-            Item.height = 24;
-            Item.value = Item.buyPrice(silver: 80);
-            Item.rare = ItemRarityID.Pink;
-            Item.accessory = true;
-        }
+        protected override int Rarity => ItemRarityID.Pink;
+
+        protected override int SellPrice => Item.buyPrice(silver: 80);
 
         public override void UpdateAccessory(Player player, bool hideVisual)
         {
-            player.GetModPlayer<ReaperChipPlayer>().chipEquipped = true;
-        }
+            base.UpdateAccessory(player, hideVisual);
 
-        public override void UpdateInventory(Player player)
-        {
-            if (Item.favorited)
-                player.GetModPlayer<ReaperChipPlayer>().chipFavorited = true;
+            // 只续 2 帧：装备中维持禁疗，卸下后立刻消失（不保留延迟）。
+            // 与武者芯片共用同一个 debuff，AddBuff 对已有 buff 取最大值，不会互相缩短。
+            player.AddBuff(ModContent.BuffType<NoRegen>(), 2);
         }
 
         public override void AddRecipes()
@@ -81,36 +76,14 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 .AddTile(TileID.MythrilAnvil)
                 .Register();
         }
-
-        public override void ModifyTooltips(List<TooltipLine> tooltips)
-        {
-            ReaperChipPlayer.AddDynamicTooltips(tooltips, Mod);
-        }
     }
 
     /// <summary>收割者芯片的状态：一档装备 / 一档收藏。</summary>
-    public class ReaperChipPlayer : ModPlayer
+    public class ReaperChipPlayer : ChipPlayerBase
     {
-        /// <summary>本帧是否装备了收割者芯片。</summary>
-        public bool chipEquipped;
+        protected override int ChipType => ModContent.ItemType<ReaperChip>();
 
-        /// <summary>本帧是否有收割者芯片被收藏在背包里。</summary>
-        public bool chipFavorited;
-
-        /// <summary>本帧是否装备了收割者芯片模组（预留）。</summary>
-        public bool moduleEquipped;
-
-        /// <summary>本帧是否有收割者芯片模组被收藏（预留）。</summary>
-        public bool moduleFavorited;
-
-        /// <summary>
-        /// 生效档位：0 = 无，1 = 收藏芯片，2 = 收藏模组，3 = 装备芯片，4 = 装备模组。
-        /// </summary>
-        public int Level =>
-            moduleEquipped ? 4 : chipEquipped ? 3 : moduleFavorited ? 2 : chipFavorited ? 1 : 0;
-
-        /// <summary>是否处于装备档（3 / 4）。回血与禁疗只在装备档生效。</summary>
-        public bool IsEquipped => Level >= 3;
+        public override int Subclass => (int)GuardSubclass.Reaper;
 
         /// <summary>自身增益剩余帧数。</summary>
         public int SelfBuffTimer { get; private set; }
@@ -126,48 +99,16 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// <summary>本刀已经回血过的目标；同一刀对同一个敌人只回一次。</summary>
         private readonly HashSet<int> _healedTargets = new();
 
-        public override void ResetEffects()
-        {
-            chipEquipped = false;
-            chipFavorited = false;
-            moduleEquipped = false;
-            moduleFavorited = false;
-        }
-
         public override void PostUpdate()
         {
             if (SelfBuffTimer > 0)
                 SelfBuffTimer--;
         }
 
-        /// <summary>
-        /// 禁疗：只压制<b>正面</b>生命再生。
-        /// <para/>
-        /// ⚠️ 不能无条件写 <c>lifeRegen = 0</c>：中毒 / 燃烧 / 电击 / 诅咒地狱这些 debuff
-        /// 都是靠「负的 lifeRegen」扣血的，一并清零会让玩家戴上芯片就免疫所有持续伤害。
-        /// </summary>
-        public override void UpdateBadLifeRegen()
-        {
-            if (!IsEquipped)
-                return;
-
-            // 星云套的生命回复层数会抵消负再生（原版：lifeRegen < 0 && nebulaLevelLife > 0 → 归零），
-            // 禁疗时一并清掉，否则穿着星云套仍能靠它扁住 debuff 掉血。
-            Player.nebulaLevelLife = 0;
-
-            if (Player.lifeRegen > 0)
-                Player.lifeRegen = 0;
-
-            Player.lifeRegenTime = 0;
-
-            if (Player.lifeRegenCount > 0)
-                Player.lifeRegenCount = 0;
-        }
-
         public override void PostUpdateMiscEffects()
         {
             int level = Level;
-            if (level == 0)
+            if (level <= 0)
                 return;
 
             if (SelfBuffTimer <= 0)
@@ -189,7 +130,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
 
         public override void OnHitNPCWithItem(Item item, NPC target, NPC.HitInfo hit, int damageDone)
         {
-            if (Level == 0 || !target.active || target.friendly)
+            if (Level <= 0 || !target.active || target.friendly)
                 return;
 
             if (!item.DamageType.CountsAsClass(DamageClass.Melee))
@@ -200,7 +141,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
 
         public override void OnHitNPCWithProj(Projectile proj, NPC target, NPC.HitInfo hit, int damageDone)
         {
-            if (Level == 0 || !target.active || target.friendly)
+            if (Level <= 0 || !target.active || target.friendly)
                 return;
 
             if (!proj.DamageType.CountsAsClass(DamageClass.Melee))
@@ -269,28 +210,5 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
             Player.Heal(heal);
         }
 
-        /// <summary>
-        /// 默认只显示当前生效的那一套（未激活时预览装备档），
-        /// 按住 Shift 时同时展开装备与收藏两套完整效果。
-        /// </summary>
-        public static void AddDynamicTooltips(List<TooltipLine> tooltips, Mod mod)
-        {
-            const string baseKey = "Mods.ExpansionKele.Items.ArknightsItem.Accessories.ReaperChip.";
-
-            bool expanded = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
-            int level = Main.LocalPlayer.GetModPlayer<ReaperChipPlayer>().Level;
-
-            string head = Language.GetTextValue(baseKey + "InactiveHint");
-            string equipped = Language.GetTextValue(baseKey + "EquippedDetailed");
-            string favorited = Language.GetTextValue(baseKey + "FavoritedDetailed");
-            string noStack = Language.GetTextValue(baseKey + "NoStackHint");
-
-            string body = expanded
-                ? head + "\n" + equipped + "\n" + favorited + "\n" + noStack
-                : head + "\n" + (level == 1 || level == 2 ? favorited : equipped) + "\n" + noStack + "\n"
-                    + Language.GetTextValue(baseKey + "ShiftHint");
-
-            tooltips.Add(new TooltipLine(mod, "ReaperChipDynamic", body));
-        }
     }
 }

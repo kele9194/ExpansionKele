@@ -1,9 +1,7 @@
-using System.Collections.Generic;
-using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
+using ExpansionKele.Content.Customs.Arknights;
 using ExpansionKele.Content.Items.ArknightsItem.Materials;
 
 namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
@@ -21,7 +19,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
     /// 叠层 3 秒内没有新的命中就清空；不区分目标 —— 打任何敌人都能续层，
     /// 所以多部位 Boss 不会像「同目标叠层」那样被反复顶掉。
     /// </summary>
-    public class FighterChip : ModItem
+    public class FighterChip : ChipItemBase
     {
         /// <summary>装备档：近战攻速加成（加算池，0.20 = +20%）。</summary>
         public const float EquippedAttackSpeedBonus = 0.20f;
@@ -47,27 +45,9 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// <summary>叠层刷新时长（帧）：3 秒。</summary>
         public const int StackDuration = 180;
 
-        public override string LocalizationCategory => "Items.ArknightsItem.Accessories";
-
-        public override void SetDefaults()
-        {
-            Item.width = 24;
-            Item.height = 24;
-            Item.value = Item.buyPrice(silver: 40);
-            Item.rare = ItemRarityID.Orange;
-            Item.accessory = true;
-        }
-
-        public override void UpdateAccessory(Player player, bool hideVisual)
-        {
-            player.GetModPlayer<FighterChipPlayer>().chipEquipped = true;
-        }
-
-        public override void UpdateInventory(Player player)
-        {
-            if (Item.favorited)
-                player.GetModPlayer<FighterChipPlayer>().chipFavorited = true;
-        }
+        /// <summary>斗士芯片的状态类。</summary>
+        protected override ChipPlayerBase GetChipPlayer(Player player)
+            => player.GetModPlayer<FighterChipPlayer>();
 
         public override void AddRecipes()
         {
@@ -84,36 +64,14 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 .AddTile(TileID.Anvils)
                 .Register();
         }
-
-        public override void ModifyTooltips(List<TooltipLine> tooltips)
-        {
-            FighterChipPlayer.AddDynamicTooltips(tooltips, Mod);
-        }
     }
 
     /// <summary>斗士芯片的状态：一档装备 / 一档收藏 + 叠层。</summary>
-    public class FighterChipPlayer : ModPlayer
+    public class FighterChipPlayer : ChipPlayerBase
     {
-        /// <summary>本帧是否装备了斗士芯片。</summary>
-        public bool chipEquipped;
+        protected override int ChipType => ModContent.ItemType<FighterChip>();
 
-        /// <summary>本帧是否有斗士芯片被收藏在背包里。</summary>
-        public bool chipFavorited;
-
-        /// <summary>本帧是否装备了斗士芯片模组（预留）。</summary>
-        public bool moduleEquipped;
-
-        /// <summary>本帧是否有斗士芯片模组被收藏（预留）。</summary>
-        public bool moduleFavorited;
-
-        /// <summary>
-        /// 生效档位：0 = 无，1 = 收藏芯片，2 = 收藏模组，3 = 装备芯片，4 = 装备模组。
-        /// </summary>
-        public int Level =>
-            moduleEquipped ? 4 : chipEquipped ? 3 : moduleFavorited ? 2 : chipFavorited ? 1 : 0;
-
-        /// <summary>是否处于装备档（3 / 4），决定用装备那套数值。</summary>
-        public bool IsEquipped => Level >= 3;
+        public override int Subclass => (int)GuardSubclass.Fighter;
 
         /// <summary>当前叠层数（0 ~ <see cref="FighterChip.MaxStacks"/>）。</summary>
         public int Stacks { get; private set; }
@@ -121,20 +79,10 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// <summary>叠层剩余帧数，到 0 时清空。</summary>
         private int _stackTimer;
 
-        public override void ResetEffects()
-        {
-            chipEquipped = false;
-            chipFavorited = false;
-            moduleEquipped = false;
-            moduleFavorited = false;
-
-            // 层数不能在这里清 —— ResetEffects 每帧都跑，会把叠层永远压回 0。
-        }
-
         public override void PostUpdateMiscEffects()
         {
             int level = Level;
-            if (level == 0)
+            if (level <= 0)
                 return;
 
             bool equipped = level >= 3;
@@ -151,7 +99,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
 
         public override void PostUpdate()
         {
-            if (Level == 0)
+            if (Level <= 0)
             {
                 Stacks = 0;
                 _stackTimer = 0;
@@ -170,7 +118,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-            if (Level == 0 || !target.active || target.friendly)
+            if (Level <= 0 || !target.active || target.friendly)
                 return;
 
             // 只有近战命中才叠层：魔法 / 召唤 / 远程不应该给斗士攒层。
@@ -190,7 +138,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         public override float UseSpeedMultiplier(Item item)
         {
             int level = Level;
-            if (level == 0 || Stacks == 0)
+            if (level <= 0 || Stacks == 0)
                 return 1f;
 
             if (!item.DamageType.CountsAsClass(DamageClass.Melee))
@@ -201,30 +149,6 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 : FighterChip.FavoritedStackBonus;
 
             return 1f + stackBonus * Stacks;
-        }
-
-        /// <summary>
-        /// 默认只显示当前生效的那一套（未激活时预览装备档），
-        /// 按住 Shift 时同时展开装备与收藏两套完整效果。
-        /// </summary>
-        public static void AddDynamicTooltips(List<TooltipLine> tooltips, Mod mod)
-        {
-            const string baseKey = "Mods.ExpansionKele.Items.ArknightsItem.Accessories.FighterChip.";
-
-            bool expanded = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
-            int level = Main.LocalPlayer.GetModPlayer<FighterChipPlayer>().Level;
-
-            string head = Language.GetTextValue(baseKey + "InactiveHint");
-            string equipped = Language.GetTextValue(baseKey + "EquippedDetailed");
-            string favorited = Language.GetTextValue(baseKey + "FavoritedDetailed");
-            string noStack = Language.GetTextValue(baseKey + "NoStackHint");
-
-            string body = expanded
-                ? head + "\n" + equipped + "\n" + favorited + "\n" + noStack
-                : head + "\n" + (level == 1 || level == 2 ? favorited : equipped) + "\n" + noStack + "\n"
-                    + Language.GetTextValue(baseKey + "ShiftHint");
-
-            tooltips.Add(new TooltipLine(mod, "FighterChipDynamic", body));
         }
     }
 }

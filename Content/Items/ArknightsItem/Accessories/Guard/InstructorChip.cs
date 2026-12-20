@@ -1,9 +1,7 @@
-using System.Collections.Generic;
-using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
+using ExpansionKele.Content.Customs.Arknights;
 using ExpansionKele.Content.Items.ArknightsItem.Materials;
 
 namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
@@ -23,7 +21,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
     /// 鞭子攻速走 <c>GetAttackSpeed(DamageClass.Summon)</c>（<see cref="SummonMeleeSpeedDamageClass"/>
     /// 对 Summon 继承 Full、含攻速），鞭子范围走原版字段 <c>Player.whipRangeMultiplier</c>。
     /// </summary>
-    public class InstructorChip : ModItem
+    public class InstructorChip : ChipItemBase
     {
         /// <summary>召唤伤害加成，装备与收藏共用同一个值。</summary>
         public const float SummonDamageBonus = 0.05f;
@@ -43,27 +41,13 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// <summary>标记持续时间（帧）：5 秒。重复触发只刷新，不叠加。</summary>
         public const int MarkDuration = 300;
 
-        public override string LocalizationCategory => "Items.ArknightsItem.Accessories";
+        /// <summary>教官芯片的状态类。</summary>
+        protected override ChipPlayerBase GetChipPlayer(Player player)
+            => player.GetModPlayer<InstructorChipPlayer>();
 
-        public override void SetDefaults()
-        {
-            Item.width = 24;
-            Item.height = 24;
-            Item.value = Item.buyPrice(silver: 70);
-            Item.rare = ItemRarityID.Pink;
-            Item.accessory = true;
-        }
+        protected override int Rarity => ItemRarityID.Pink;
 
-        public override void UpdateAccessory(Player player, bool hideVisual)
-        {
-            player.GetModPlayer<InstructorChipPlayer>().chipEquipped = true;
-        }
-
-        public override void UpdateInventory(Player player)
-        {
-            if (Item.favorited)
-                player.GetModPlayer<InstructorChipPlayer>().chipFavorited = true;
-        }
+        protected override int SellPrice => Item.buyPrice(silver: 70);
 
         public override void AddRecipes()
         {
@@ -74,49 +58,19 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 .AddTile(TileID.MythrilAnvil)
                 .Register();
         }
-
-        public override void ModifyTooltips(List<TooltipLine> tooltips)
-        {
-            InstructorChipPlayer.AddDynamicTooltips(tooltips, Mod);
-        }
     }
 
     /// <summary>教官芯片的状态：一档装备 / 一档收藏。</summary>
-    public class InstructorChipPlayer : ModPlayer
+    public class InstructorChipPlayer : ChipPlayerBase
     {
-        /// <summary>本帧是否装备了教官芯片。</summary>
-        public bool chipEquipped;
+        protected override int ChipType => ModContent.ItemType<InstructorChip>();
 
-        /// <summary>本帧是否有教官芯片被收藏在背包里。</summary>
-        public bool chipFavorited;
-
-        /// <summary>本帧是否装备了教官芯片模组（预留）。</summary>
-        public bool moduleEquipped;
-
-        /// <summary>本帧是否有教官芯片模组被收藏（预留）。</summary>
-        public bool moduleFavorited;
-
-        /// <summary>
-        /// 生效档位：0 = 无，1 = 收藏芯片，2 = 收藏模组，3 = 装备芯片，4 = 装备模组。
-        /// </summary>
-        public int Level =>
-            moduleEquipped ? 4 : chipEquipped ? 3 : moduleFavorited ? 2 : chipFavorited ? 1 : 0;
-
-        /// <summary>是否处于装备档（3 / 4）。</summary>
-        public bool IsEquipped => Level >= 3;
-
-        public override void ResetEffects()
-        {
-            chipEquipped = false;
-            chipFavorited = false;
-            moduleEquipped = false;
-            moduleFavorited = false;
-        }
+        public override int Subclass => (int)GuardSubclass.Instructor;
 
         public override void PostUpdateMiscEffects()
         {
             int level = Level;
-            if (level == 0)
+            if (level <= 0)
                 return;
 
             // 召唤伤害：两档都吃。
@@ -130,28 +84,5 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
             Player.whipRangeMultiplier += InstructorChip.WhipRangeBonus;
         }
 
-        /// <summary>
-        /// 默认只显示当前生效的那一套（未激活时预览装备档），
-        /// 按住 Shift 时同时展开装备与收藏两套完整效果。
-        /// </summary>
-        public static void AddDynamicTooltips(List<TooltipLine> tooltips, Mod mod)
-        {
-            const string baseKey = "Mods.ExpansionKele.Items.ArknightsItem.Accessories.InstructorChip.";
-
-            bool expanded = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
-            int level = Main.LocalPlayer.GetModPlayer<InstructorChipPlayer>().Level;
-
-            string head = Language.GetTextValue(baseKey + "InactiveHint");
-            string equipped = Language.GetTextValue(baseKey + "EquippedDetailed");
-            string favorited = Language.GetTextValue(baseKey + "FavoritedDetailed");
-            string noStack = Language.GetTextValue(baseKey + "NoStackHint");
-
-            string body = expanded
-                ? head + "\n" + equipped + "\n" + favorited + "\n" + noStack
-                : head + "\n" + (level == 1 || level == 2 ? favorited : equipped) + "\n" + noStack + "\n"
-                    + Language.GetTextValue(baseKey + "ShiftHint");
-
-            tooltips.Add(new TooltipLine(mod, "InstructorChipDynamic", body));
-        }
     }
 }

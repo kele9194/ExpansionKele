@@ -27,6 +27,29 @@ Cola: {
 	Census.SpawnCondition: After there is at least one NPC in the world.
 }
 
+HyakuyaRinya: {
+	DisplayName: Hyakuya Rinya
+
+	Chat: {
+		Line1: The pixel art here is cute, though the ground is a bit hard.
+		Line2: A magical girl will bring you good luck.
+		Line3: Where shall we go adventuring?
+	}
+
+	TownNPCMood: {
+		Content: I'm quite satisfied.
+		NoHome: I hate not having a home.
+		FarFromHome: I'm too far from home.
+		LoveSpace: I really love having so much space.
+		DislikeCrowded: I don't like it being so crowded.
+		HateCrowded: I hate it being so crowded.
+		LikeNPC_Princess: I like {NPCName}.
+		Princess_LovesNPC: I like {NPCName}.
+	}
+
+	Census.SpawnCondition: After there is at least one NPC in the world.
+}
+
 BalloonNPC.DisplayName: Balloon N P C
 
 ZombieExecutioner: {

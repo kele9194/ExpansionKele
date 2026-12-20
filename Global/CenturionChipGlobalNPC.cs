@@ -43,7 +43,7 @@ namespace ExpansionKele.Global
 
             CenturionChipPlayer modPlayer = player.GetModPlayer<CenturionChipPlayer>();
             int level = modPlayer.Level;
-            if (level == 0)
+            if (level <= 0)
                 return;
 
             // 被打的目标自己必须在圈内；否则「圈内有 N 个敌人」与它无关。

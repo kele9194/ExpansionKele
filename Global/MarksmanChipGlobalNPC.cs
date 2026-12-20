@@ -26,13 +26,13 @@ namespace ExpansionKele.Global
 
             MarksmanChipPlayer modPlayer = player.GetModPlayer<MarksmanChipPlayer>();
 
-            float critDamageBonus;
-            if (modPlayer.equipped)
-                critDamageBonus = MarksmanChip.EquippedCritDamageBonus;
-            else if (modPlayer.favorited)
-                critDamageBonus = MarksmanChip.FavoritedCritDamageBonus;
-            else
+            int level = modPlayer.Level;
+            if (level == 0)
                 return;
+
+            float critDamageBonus = level >= 3
+                ? MarksmanChip.EquippedCritDamageBonus
+                : MarksmanChip.FavoritedCritDamageBonus;
 
             // 低防判定：不设上下限，纯按「防御 < 本次伤害 × 40%」比较。
             if (npc.defense >= projectile.damage * MarksmanChip.FragileDefenseRatio)

@@ -42,8 +42,9 @@ namespace ExpansionKele.Content.Projectiles.MeleeProj
             Projectile.timeLeft = LifeTime;
             Projectile.tileCollide = false;
             Projectile.ignoreWater = true;
-            Projectile.ownerHitCheck = true;
-            Projectile.ownerHitCheckDistance = TomorrowsEdgePlayer.AttackRadius;
+
+            // 不设 ownerHitCheck：标记斩穿透地形，隔墙也能造成伤害。
+            Projectile.ownerHitCheck = false;
             Projectile.usesLocalNPCImmunity = true;
             Projectile.localNPCHitCooldown = -1;
             Projectile.noEnchantmentVisuals = true;

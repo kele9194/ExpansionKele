@@ -98,6 +98,42 @@ namespace ExpansionKele.Content.Customs
                 field.SetValue(target, ReadValue(reader, field.FieldType));
         }
 
+        /// <summary>
+        /// 把全部同步字段从 <paramref name="source"/> 浅拷到同类型的 <paramref name="target"/>。
+        /// <para>专供 <see cref="ModPlayer.CopyClientState"/>：建立「上次发包时」的快照，供 
+        /// <see cref="ModPlayer.SendClientChanges"/> 比较。不用序列化再反序列化，避免一次无谓的字节往返。</para>
+        /// </summary>
+        /// <param name="source">数据来源。</param>
+        /// <param name="target">目标实例（类型必须与来源一致）。</param>
+        public static void Copy(object source, object target)
+        {
+            foreach (FieldInfo field in Members(source.GetType()))
+                field.SetValue(target, field.GetValue(source));
+        }
+
+        /// <summary>
+        /// 逐字段比较两处状态是否一致。
+        /// <para>专供 <see cref="ModPlayer.SendClientChanges"/>：只有真的变了才发包，否则每帧都会占带宽。</para>
+        /// </summary>
+        /// <param name="a">一侧状态。</param>
+        /// <param name="b">另一侧状态（类型不同直接视为不一致）。</param>
+        /// <returns>全部同步字段都相等时返回 <see langword="true"/>。</returns>
+        public static bool AreEqual(object a, object b)
+        {
+            if (ReferenceEquals(a, b))
+                return true;
+            if (a is null || b is null || a.GetType() != b.GetType())
+                return false;
+
+            foreach (FieldInfo field in Members(a.GetType()))
+            {
+                if (!object.Equals(field.GetValue(a), field.GetValue(b)))
+                    return false;
+            }
+
+            return true;
+        }
+
         private static void WriteValue(BinaryWriter writer, Type type, object value)
         {
             if (type.IsEnum)

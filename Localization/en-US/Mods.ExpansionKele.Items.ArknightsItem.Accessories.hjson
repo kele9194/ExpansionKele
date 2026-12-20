@@ -18,26 +18,18 @@ RapidFireChip: {
 	TierEquippedChip: Rapid-Fire Sniper Chip (equipped)
 	TierEquippedModule: Rapid-Fire Sniper Chip Module (equipped)
 	TierFavoritedChip: Rapid-Fire Sniper Chip (favorited)
-	TierFavoritedModule: Rapid-Fire Sniper Chip Module (favorited)
 }
 
 RapidFireChipModule: {
 	DisplayName: Rapid-Fire Sniper Chip Module
 	Tooltip: ""
-	InactiveHint: Activate by equipping it or favoriting it in your inventory
-	NoStackHint: Equipped and favorited effects do not stack; overlapping stats do not stack with the base chip
-	ShiftHint: Hold Shift to view both equipped and favorited effects
+	InactiveHint: Activates when equipped
+	NoStackHint: Inherits all Rapid-Fire Sniper Chip effects; only the higher tier applies when both are equipped
 	EquippedDetailed:
 		'''
 		When equipped:
-		3% increased ranged damage, plus 15% extra ranged damage against aerial targets
+		Inherits all Rapid-Fire Sniper Chip effects (3% increased ranged damage, plus 15% extra ranged damage against aerial targets)
 		Enemies lose 1 defense each time you damage them, up to 15
-		'''
-	FavoritedDetailed:
-		'''
-		While favorited:
-		1% increased ranged damage, plus 5% extra ranged damage against aerial targets
-		Defense reduction cap lowered to 5
 		'''
 }
 
@@ -170,6 +162,7 @@ MushaChip: {
 	DisplayName: Musha Chip
 	Tooltip: ""
 	InactiveHint: Activate by equipping it or favoriting it in your inventory
+	SuppressedHint: Currently disabled by the held weapon
 	NoStackHint: Equipped and favorited effects do not stack
 	ShiftHint: Hold Shift to view both equipped and favorited effects
 	EquippedDetailed:
@@ -403,5 +396,27 @@ PrimalGuardChip: {
 		Melee hits accumulate elemental damage equal to 20% of the damage dealt
 		At 4% of the target's maximum life it detonates, dealing true damage equal to 2% of the target's maximum life (ignores defense)
 		After detonating, that target cannot accumulate elemental damage for 8 seconds; no true damage window is granted
+		'''
+}
+
+ProtectorChip: {
+	DisplayName: Protector Chip
+	Tooltip: ""
+	InactiveHint: Activate by equipping it or favoriting it in your inventory
+	NoStackHint: Equipped and favorited effects do not stack
+	ShiftHint: Hold Shift to view both equipped and favorited effects
+	EquippedDetailed:
+		'''
+		When equipped:
+		+5 defense, and defense x1.05
+		After taking damage from a source, reflect 80% of that hit's original damage back at the attacker as true damage (ignores defense)
+		Does not trigger if the hit would be lethal
+		'''
+	FavoritedDetailed:
+		'''
+		While favorited:
+		+2 defense, and defense x1.02
+		After taking damage from a source, reflect 30% of that hit's original damage back at the attacker as true damage (ignores defense)
+		Does not trigger if the hit would be lethal
 		'''
 }

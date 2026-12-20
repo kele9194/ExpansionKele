@@ -117,7 +117,12 @@ BossKeleNew.CyanProjectileShooter.DisplayName: Cyan Projectile Shooter
 RinyaBossProjectile.DisplayName: Rinya Boss Projectile
 RinyaSubBossProjectile.DisplayName: Rinya Sub Boss Projectile
 RinyaBladeHeld.DisplayName: Amethyst Longblade
-PlayerLogic.RinyaInvProj.DisplayName: Amethyst Longblade
+
+PlayerLogic: {
+	RinyaInvProj.DisplayName: Amethyst Longblade
+	DashDriverProjectile.DisplayName: Dash Driver Projectile
+}
+
 LightGapProjectile.DisplayName: Light Gap Projectile
 ArtilleristExplosion.DisplayName: Artillerist Explosion
 ThrowerExplosion.DisplayName: Thrower Explosion
@@ -128,3 +133,7 @@ ArtilleristAoeProj.DisplayName: Artillerist Aoe Proj
 EarthshakerBlastProjectile.DisplayName: Earthshaker Blast Projectile
 TomorrowsEdgeSlash.DisplayName: Dawn-Piercing Slash
 ThanatosSlash.DisplayName: Thanatos Slash
+IaiSpiritBladeSlash.DisplayName: Iai Spirit Blade Slash
+IaiSpiritBladeCounterSlash.DisplayName: Iai Spirit Blade Counter Slash
+GravityStaffBolt.DisplayName: Gravity Staff Bolt
+GravityStaffSkillBolt.DisplayName: Gravity Staff Skill Bolt

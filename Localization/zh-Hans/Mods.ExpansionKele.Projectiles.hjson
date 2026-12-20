@@ -117,7 +117,12 @@ FFExplosion.DisplayName: 光束炮爆炸
 // RinyaBossProjectile.DisplayName: Rinya Boss Projectile
 // RinyaSubBossProjectile.DisplayName: Rinya Sub Boss Projectile
 RinyaBladeHeld.DisplayName: 紫晶长刀
-PlayerLogic.RinyaInvProj.DisplayName: 紫晶长刀
+
+PlayerLogic: {
+	RinyaInvProj.DisplayName: 紫晶长刀
+	// DashDriverProjectile.DisplayName: Dash Driver Projectile
+}
+
 LightGapProjectile.DisplayName: 光隙
 // ArtilleristExplosion.DisplayName: Artillerist Explosion
 // ThrowerExplosion.DisplayName: Thrower Explosion
@@ -128,3 +133,7 @@ LightGapProjectile.DisplayName: 光隙
 // EarthshakerBlastProjectile.DisplayName: Earthshaker Blast Projectile
 // TomorrowsEdgeSlash.DisplayName: Dawn-Piercing Slash
 // ThanatosSlash.DisplayName: Thanatos Slash
+// IaiSpiritBladeSlash.DisplayName: Iai Spirit Blade Slash
+// IaiSpiritBladeCounterSlash.DisplayName: Iai Spirit Blade Counter Slash
+// GravityStaffBolt.DisplayName: Gravity Staff Bolt
+// GravityStaffSkillBolt.DisplayName: Gravity Staff Skill Bolt

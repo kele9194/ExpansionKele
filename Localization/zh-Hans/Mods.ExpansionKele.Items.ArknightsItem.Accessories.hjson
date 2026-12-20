@@ -18,26 +18,18 @@ RapidFireChip: {
 	TierEquippedChip: 速射手芯片（装备）
 	TierEquippedModule: 速射手芯片模组（装备）
 	TierFavoritedChip: 速射手芯片（收藏）
-	TierFavoritedModule: 速射手芯片模组（收藏）
 }
 
 RapidFireChipModule: {
 	DisplayName: 速射手芯片模组
 	Tooltip: ""
-	InactiveHint: 装备或放于背包中收藏后生效
-	NoStackHint: 装备与收藏效果不叠加；重复属性与其下位芯片不叠加
-	ShiftHint: 按住 Shift 查看装备与收藏的全部效果
+	InactiveHint: 装备后生效
+	NoStackHint: 继承速射手芯片的全部效果；与速射手芯片同时装备时只取更高的一档
 	EquippedDetailed:
 		'''
 		装备时：
-		+3% 远程伤害，对空中目标额外 +15% 远程伤害
+		继承速射手芯片的全部效果（+3% 远程伤害，对空中目标额外 +15% 远程伤害）
 		敌人每受到你的一次伤害降低1点防御，最多15点
-		'''
-	FavoritedDetailed:
-		'''
-		收藏时：
-		+1% 远程伤害，对空中目标额外 +5% 远程伤害
-		削防上限降为5点
 		'''
 }
 
@@ -170,6 +162,7 @@ MushaChip: {
 	DisplayName: 武者芯片
 	Tooltip: ""
 	InactiveHint: 装备或放于背包中收藏后生效
+	SuppressedHint: 当前正被手持武器禁用
 	NoStackHint: 装备与收藏效果不叠加
 	ShiftHint: 按住 Shift 查看装备与收藏的全部效果
 	EquippedDetailed:
@@ -403,5 +396,27 @@ PrimalGuardChip: {
 		近战命中累积元素损伤，为实际造成伤害的 20%
 		损伤达到目标最大生命的 4% 时引爆，造成目标最大生命 2% 的真实伤害（无视防御）
 		引爆后该目标 8 秒内不再累积损伤；不提供引爆后的真伤期
+		'''
+}
+
+ProtectorChip: {
+	DisplayName: 铁卫芯片
+	Tooltip: ""
+	InactiveHint: 装备或放于背包中收藏后生效
+	NoStackHint: 装备与收藏效果不叠加
+	ShiftHint: 按住 Shift 查看装备与收藏的全部效果
+	EquippedDetailed:
+		'''
+		装备时：
+		防御力 +5，防御力 ×1.05
+		受到有来源的伤害后，对攻击者反弹该次伤害 80% 的真实伤害（无视防御）
+		本次伤害若致命则不反弹
+		'''
+	FavoritedDetailed:
+		'''
+		收藏时：
+		防御力 +2，防御力 ×1.02
+		受到有来源的伤害后，对攻击者反弹该次伤害 30% 的真实伤害（无视防御）
+		本次伤害若致命则不反弹
 		'''
 }

@@ -159,6 +159,16 @@ namespace ExpansionKele.Content.Items.Weapons.Melee
                 : TomorrowsEdgePlayer.SubstituteMax) / 60f;
         }
 
+        /// <summary>替身期间（一阶段 / 二阶段）视为「激发」，充能条转黄。</summary>
+        bool IChargeableItem.IsCharged
+        {
+            get
+            {
+                TomorrowsEdgePlayer edge = Main.LocalPlayer.GetModPlayer<TomorrowsEdgePlayer>();
+                return edge.Stage != TomorrowsEdgeStage.Melee;
+            }
+        }
+
         public override void AddRecipes()
         {
             CreateRecipe()

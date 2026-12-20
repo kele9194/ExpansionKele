@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ExpansionKele.Content.Audio;
 using ExpansionKele.Content.Buff;
+using ExpansionKele.Content.Customs;
 using ExpansionKele.Content.Projectiles.MeleeProj;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -33,9 +34,10 @@ namespace ExpansionKele.Content.Items.Weapons.Melee
     /// 开辟明日的剑刃的全部状态机：SP 充能、形态切换、替身计时、致命伤拦截与二阶段光环。
     /// <para>刻意不用 <c>Item.AltFunctionUse</c> 做右键切换 —— 框架里返回 true 会置
     /// <c>controlUseItem = true</c>（<c>Player.cs:25526</c>），必然带出一次武器使用动画。</para>
-    /// <para>联机同步尚未实现：替身状态目前只在本地客户端有效，先保证单人表现。</para>
+    /// <para>同步（<see cref="AutoSyncPlayer"/>）：只同步 <see cref="Stage"/>，让其他端能显示、能吃到二阶段光环。
+    /// 治疗与满血都改成「本人结算自己」（<c>statLife</c> 是 owner 权威），所以不需要额外的数值包。</para>
     /// </summary>
-    public class TomorrowsEdgePlayer : ModPlayer
+    public class TomorrowsEdgePlayer : AutoSyncPlayer
     {
         /// <summary>SP 上限：15 秒 × 60 帧。</summary>
         public const int SpMax = 15 * 60;
@@ -71,6 +73,9 @@ namespace ExpansionKele.Content.Items.Weapons.Melee
         public float Sp;
 
         /// <summary>当前形态。</summary>
+        /// <para>只同步这一个字段：<see cref="UpdateOrpheusAura"/> 读的就是其他玩家的它，决定别人能不能吃到二阶段光环；
+        /// 而且它只在切换时变化。SP 与替身剩余帧数都是每帧变的高频值，全量同步会把带宽打满，且对他端无意义。</para>
+        [Sync]
         public TomorrowsEdgeStage Stage = TomorrowsEdgeStage.Melee;
 
         /// <summary>替身剩余帧数。</summary>
@@ -181,7 +186,7 @@ namespace ExpansionKele.Content.Items.Weapons.Melee
             }
 
             UpdateOrpheusAura();
-            UpdateOrpheusHeal(holding);
+            UpdateOrpheusHeal();
             HandleRightClick(holding);
         }
 
@@ -248,7 +253,8 @@ namespace ExpansionKele.Content.Items.Weapons.Melee
         }
 
         /// <summary>
-        /// 收集 <paramref name="player"/> 周围半径 <see cref="AttackRadius"/> 内、有视线、且按鼠标朝向优先排序的目标。
+        /// 收集 <paramref name="player"/> 周围半径 <see cref="AttackRadius"/> 内、按鼠标朝向优先排序的目标。
+        /// <para>刻意不做视线检查：一阶段是「标记斩」，视作斩击穿透地形，隔墙也能选中并命中。</para>
         /// </summary>
         /// <param name="player">施法者。</param>
         /// <param name="maxCount">最多返回的目标数。</param>
@@ -267,12 +273,6 @@ namespace ExpansionKele.Content.Items.Weapons.Melee
                 }
 
                 if (Vector2.DistanceSquared(npc.Center, player.Center) > AttackRadius * AttackRadius)
-                {
-                    continue;
-                }
-
-                // 一阶段不能穿墙选敌。
-                if (!Collision.CanHitLine(player.Center, 1, 1, npc.Center, 1, 1))
                 {
                     continue;
                 }
@@ -441,7 +441,13 @@ namespace ExpansionKele.Content.Items.Weapons.Melee
 
         private void RestoreLife()
         {
-            Player.statLife = Player.statLifeMax2;
+            // 用 Heal 而不是直接赋值：多人下 statLife 由 owner 端权威，
+            // 直接写只会改本地，服务端和其他客户端看到的仍是旧血量。
+            if (Player.whoAmI == Main.myPlayer && Player.statLife < Player.statLifeMax2)
+            {
+                Player.Heal(Player.statLifeMax2 - Player.statLife);
+            }
+
             Player.immune = true;
             Player.immuneTime = StageInvincibleFrames;
             Player.immuneNoBlink = true;
@@ -527,7 +533,15 @@ namespace ExpansionKele.Content.Items.Weapons.Melee
                     continue;
                 }
 
-                if (other.GetModPlayer<TomorrowsEdgePlayer>().Stage != TomorrowsEdgeStage.Orpheus)
+                TomorrowsEdgePlayer aura = other.GetModPlayer<TomorrowsEdgePlayer>();
+
+                if (aura.Stage != TomorrowsEdgeStage.Orpheus)
+                {
+                    continue;
+                }
+
+                // 只给自己与队友：PvP 里不能给敌人回血 / 闪避。
+                if (other.whoAmI != Player.whoAmI && !aura.IsTeammate(Player))
                 {
                     continue;
                 }
@@ -537,20 +551,22 @@ namespace ExpansionKele.Content.Items.Weapons.Melee
                     continue;
                 }
 
-                // 光环不能穿墙。
-                if (!Collision.CanHitLine(other.Center, 1, 1, Player.Center, 1, 1))
-                {
-                    continue;
-                }
-
                 InOrpheusAura = true;
                 return;
             }
         }
 
-        private void UpdateOrpheusHeal(bool holding)
+        /// <summary>
+        /// 二阶段治疗：<b>每个玩家自己结算自己的回血</b>。
+        /// <para>不写成「施法者给周围所有人加血」是因为 <c>Player.statLife</c> 在多人下由各自的 owner 端权威：
+        /// 施法者端改 <c>other.statLife</c> 根本不会被同步，队友实际上一滴血也不会回；
+        /// 而自己改自己既是本地权威，<see cref="Player.Heal"/> 还会广播血量变化。</para>
+        /// <para>触发条件只看 <see cref="InOrpheusAura"/>（已含队友过滤与视线判定），不再要求自己手持本武器。</para>
+        /// </summary>
+        private void UpdateOrpheusHeal()
         {
-            if (Stage != TomorrowsEdgeStage.Orpheus || !holding)
+            // 只由本人客户端结算：服务端没有血量权威，改了会被客户端覆盖。
+            if (Player.whoAmI != Main.myPlayer || !InOrpheusAura)
             {
                 HealTimer = 0;
                 return;
@@ -563,39 +579,13 @@ namespace ExpansionKele.Content.Items.Weapons.Melee
 
             HealTimer = 0;
 
-            for (int i = 0; i < Main.maxPlayers; i++)
+            int heal = (int)(Player.statLifeMax2 * OrpheusHealRatio);
+            if (heal <= 0 || Player.statLife >= Player.statLifeMax2)
             {
-                Player other = Main.player[i];
-                if (!other.active || other.dead)
-                {
-                    continue;
-                }
-
-                if (other.whoAmI != Player.whoAmI && !IsTeammate(other))
-                {
-                    continue;
-                }
-
-                if (Vector2.DistanceSquared(other.Center, Player.Center) > AttackRadius * AttackRadius)
-                {
-                    continue;
-                }
-
-                // 治疗同样不能穿墙。
-                if (!Collision.CanHitLine(other.Center, 1, 1, Player.Center, 1, 1))
-                {
-                    continue;
-                }
-
-                int heal = (int)(other.statLifeMax2 * OrpheusHealRatio);
-                if (heal <= 0)
-                {
-                    continue;
-                }
-
-                other.statLife = Math.Min(other.statLifeMax2, other.statLife + heal);
-                other.HealEffect(heal, true);
+                return;
             }
+
+            Player.Heal(heal);
         }
 
         private bool IsTeammate(Player other)

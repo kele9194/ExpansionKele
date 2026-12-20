@@ -32,6 +32,11 @@ v1.7
 新增明日方舟纪念武器：开辟明日的剑刃
 修复了某些武器在多人游戏下的问题
 
+v1.7.1
+新增铁卫芯片
+新增明日方舟纪念武器：飘浮大地之上，气刃居合斩
+其他修复
+
 
 This mod is developed purely for entertainment, developed by me alone, trying to achieve some imagination in ths mod and still under development. 
 When playing with the Calamity mod, some content will be adjusted to fit Calamity's numerical environment.
@@ -70,5 +75,12 @@ Cola sells Guard Base Chips and Sniper Base Chips again
 Note: engravings lost in v1.6.1 cannot be restored; chip effects are now provided by accessories
 Added Arknights commemorative weapon: Dawn-Piercing Blade
 Fixed issues with some weapons in multiplayer
+
+v1.7.1
+Added Protector Chip
+Added Arknights commemorative weapon: Above the Floating Earth, Iai Spirit Blade
+Other fixes
+
+
 
 

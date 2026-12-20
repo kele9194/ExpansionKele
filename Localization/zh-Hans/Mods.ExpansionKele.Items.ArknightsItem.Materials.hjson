@@ -7,3 +7,8 @@ GuardBaseChip: {
 	DisplayName: 近卫基础芯片
 	Tooltip: 可用于合成近卫系芯片
 }
+
+DefenderBaseChip: {
+	DisplayName: 重装基础芯片
+	Tooltip: 可用于合成重装系芯片
+}

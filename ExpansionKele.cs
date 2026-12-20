@@ -57,7 +57,16 @@ namespace ExpansionKele
         /// </summary>
         public override void HandlePacket(BinaryReader reader, int whoAmI)
         {
-            switch ((DeathOfPlaceSystem.MessageType)reader.ReadByte())
+            byte type = reader.ReadByte();
+
+            // 玩家状态自动同步（AutoSyncPlayer）：用独立引导字节，不走下面的业务枚举。
+            if (type == AutoSyncPlayer.PacketMagic)
+            {
+                AutoSyncPlayer.HandlePacket(whoAmI, reader);
+                return;
+            }
+
+            switch ((DeathOfPlaceSystem.MessageType)type)
             {
                 case DeathOfPlaceSystem.MessageType.ToggleRequest:
                     if (Main.netMode == NetmodeID.Server)

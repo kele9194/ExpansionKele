@@ -190,6 +190,11 @@ FadeHitDebuff: {
 	DisplayName: 黯淡受击减益
 }
 
+NoRegen: {
+	DisplayName: 禁疗
+	Description: 无法自然回复生命
+}
+
 SelfRedemptionHitBuff: {
 	// Description: Mods.ExpansionKele.Buff.SelfRedemptionHitBuff.Description
 	// DisplayName: Self Redemption Hit Buff

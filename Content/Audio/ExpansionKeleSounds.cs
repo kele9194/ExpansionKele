@@ -54,7 +54,7 @@ namespace ExpansionKele.Content.Audio
             Volume = 1f,
             PitchVariance = 0.2f,
             // 弧光一次挥动可能同时切到一片敌人，每个目标各播一次；
-            // 受击音已被 TomorrowsEdgeGlobalNPC 静音，这里是唯一反馈，给足余量。
+            // 受击音已被 HitSoundSuppressionGlobalNPC 静音，这里是唯一反馈，给足余量。
             MaxInstances = 10,
         };
 
@@ -83,6 +83,92 @@ namespace ExpansionKele.Content.Audio
             Volume = 1f,
             PitchVariance = 0.1f,
             MaxInstances = 2,
+        };
+
+        // ==== 气刃居合斩（Iai Spirit Blade）====
+
+        /// <summary>本体挥砍（Item.UseSound）。</summary>
+        public static SoundStyle IaiSwing = new SoundStyle("ExpansionKele/Content/Audio/IaiSpiritBlade/BaseSwing")
+        {
+            Volume = 1f,
+            PitchVariance = 0.15f,
+            // useTime 25 ⇒ 每秒最多 2.4 刀；素材约 1 秒，同时最多 3 层，给 4 留余量。
+            MaxInstances = 4,
+        };
+
+        /// <summary>本体弧光命中。</summary>
+        public static SoundStyle IaiBaseHit = new SoundStyle("ExpansionKele/Content/Audio/IaiSpiritBlade/BaseHit")
+        {
+            Volume = 1f,
+            PitchVariance = 0.2f,
+            // 弧光一次挥动可能同时切到一片敌人，每个目标各播一次。
+            MaxInstances = 10,
+        };
+
+        /// <summary>右键纳刀、进入招架状态。</summary>
+        public static SoundStyle IaiGuard = new SoundStyle("ExpansionKele/Content/Audio/IaiSpiritBlade/Charge")
+        {
+            Volume = 1f,
+            PitchVariance = 0.05f,
+            MaxInstances = 2,
+        };
+
+        /// <summary>招架护盾触发、对来源打出反击斩。</summary>
+        public static SoundStyle IaiCounterAttack = new SoundStyle("ExpansionKele/Content/Audio/IaiSpiritBlade/CounterAttack")
+        {
+            Volume = 1f,
+            PitchVariance = 0.1f,
+            MaxInstances = 3,
+        };
+
+        // ==== 重力自定义（Gravity Staff）====
+
+        /// <summary>基础攻击发射（Item.UseSound）。</summary>
+        public static SoundStyle GravityBaseAttack = new SoundStyle("ExpansionKele/Content/Audio/GravityStaff/BaseAttack")
+        {
+            Volume = 1f,
+            PitchVariance = 0.1f,
+            MaxInstances = 4,
+        };
+
+        /// <summary>基础弹命中。</summary>
+        public static SoundStyle GravityBaseHit = new SoundStyle("ExpansionKele/Content/Audio/GravityStaff/BaseHit")
+        {
+            Volume = 1f,
+            PitchVariance = 0.15f,
+            MaxInstances = 6,
+        };
+
+        /// <summary>冲刺开始。</summary>
+        public static SoundStyle GravityDash = new SoundStyle("ExpansionKele/Content/Audio/GravityStaff/Dash")
+        {
+            Volume = 1f,
+            PitchVariance = 0.05f,
+            MaxInstances = 2,
+        };
+
+        /// <summary>冲刺结束、折返起点。</summary>
+        public static SoundStyle GravityDashBack = new SoundStyle("ExpansionKele/Content/Audio/GravityStaff/DashBack")
+        {
+            Volume = 1f,
+            PitchVariance = 0.05f,
+            MaxInstances = 2,
+        };
+
+        /// <summary>技能攻击（冲刺后的强化攻击）。</summary>
+        public static SoundStyle GravitySkillAttack = new SoundStyle("ExpansionKele/Content/Audio/GravityStaff/SkillAttack")
+        {
+            Volume = 1f,
+            PitchVariance = 0.1f,
+            MaxInstances = 4,
+        };
+
+        /// <summary>技能攻击命中。</summary>
+        public static SoundStyle GravitySkillHit = new SoundStyle("ExpansionKele/Content/Audio/GravityStaff/SkillHit")
+        {
+            Volume = 1f,
+            PitchVariance = 0.15f,
+            MaxInstances = 6,
         };
 
         private static Dictionary<string, SoundStyle> SoundStyles = new Dictionary<string, SoundStyle>();

@@ -1,9 +1,7 @@
-using System.Collections.Generic;
-using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
+using ExpansionKele.Content.Customs.Arknights;
 using ExpansionKele.Content.Items.ArknightsItem.Materials;
 
 namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
@@ -26,7 +24,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
     /// <c>sItem.mana &gt; 0</c> 而不是 <c>sItem.magic</c>，因此沉默禁用、魔力花自动喝药、
     /// 回蓝延迟全部交给原版处理，不需要自己写扣蓝逻辑。
     /// </summary>
-    public class ArtsFighterChip : ModItem
+    public class ArtsFighterChip : ChipItemBase
     {
         /// <summary>装备档：魔法伤害加成（加算池）。</summary>
         public const float EquippedMagicDamageBonus = 0.05f;
@@ -46,27 +44,13 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// <summary>收藏档：近战武器叠加魔法加算的比例。</summary>
         public const float FavoritedTransferRatio = 0.30f;
 
-        public override string LocalizationCategory => "Items.ArknightsItem.Accessories";
+        /// <summary>术战者芯片的状态类。</summary>
+        protected override ChipPlayerBase GetChipPlayer(Player player)
+            => player.GetModPlayer<ArtsFighterChipPlayer>();
 
-        public override void SetDefaults()
-        {
-            Item.width = 24;
-            Item.height = 24;
-            Item.value = Item.buyPrice(silver: 70);
-            Item.rare = ItemRarityID.Pink;
-            Item.accessory = true;
-        }
+        protected override int Rarity => ItemRarityID.Pink;
 
-        public override void UpdateAccessory(Player player, bool hideVisual)
-        {
-            player.GetModPlayer<ArtsFighterChipPlayer>().chipEquipped = true;
-        }
-
-        public override void UpdateInventory(Player player)
-        {
-            if (Item.favorited)
-                player.GetModPlayer<ArtsFighterChipPlayer>().chipFavorited = true;
-        }
+        protected override int SellPrice => Item.buyPrice(silver: 70);
 
         public override void AddRecipes()
         {
@@ -77,36 +61,14 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 .AddTile(TileID.Anvils)
                 .Register();
         }
-
-        public override void ModifyTooltips(List<TooltipLine> tooltips)
-        {
-            ArtsFighterChipPlayer.AddDynamicTooltips(tooltips, Mod);
-        }
     }
 
     /// <summary>术战者芯片的状态：一档装备 / 一档收藏。</summary>
-    public class ArtsFighterChipPlayer : ModPlayer
+    public class ArtsFighterChipPlayer : ChipPlayerBase
     {
-        /// <summary>本帧是否装备了术战者芯片。</summary>
-        public bool chipEquipped;
+        protected override int ChipType => ModContent.ItemType<ArtsFighterChip>();
 
-        /// <summary>本帧是否有术战者芯片被收藏在背包里。</summary>
-        public bool chipFavorited;
-
-        /// <summary>本帧是否装备了术战者芯片模组（预留）。</summary>
-        public bool moduleEquipped;
-
-        /// <summary>本帧是否有术战者芯片模组被收藏（预留）。</summary>
-        public bool moduleFavorited;
-
-        /// <summary>
-        /// 生效档位：0 = 无，1 = 收藏芯片，2 = 收藏模组，3 = 装备芯片，4 = 装备模组。
-        /// </summary>
-        public int Level =>
-            moduleEquipped ? 4 : chipEquipped ? 3 : moduleFavorited ? 2 : chipFavorited ? 1 : 0;
-
-        /// <summary>是否处于装备档（3 / 4）。</summary>
-        public bool IsEquipped => Level >= 3;
+        public override int Subclass => (int)GuardSubclass.ArtsFighter;
 
         /// <summary>本帧近战武器叠加魔法加算的比例（0 = 不生效）。</summary>
         public float TransferRatio
@@ -122,14 +84,6 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
 
                 return 0f;
             }
-        }
-
-        public override void ResetEffects()
-        {
-            chipEquipped = false;
-            chipFavorited = false;
-            moduleEquipped = false;
-            moduleFavorited = false;
         }
 
         public override void PostUpdateEquips()
@@ -173,28 +127,5 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
             damage += (magicStat.Additive - genericStat.Additive) * ratio;
         }
 
-        /// <summary>
-        /// 默认只显示当前生效的那一套（未激活时预览装备档），
-        /// 按住 Shift 时同时展开装备与收藏两套完整效果。
-        /// </summary>
-        public static void AddDynamicTooltips(List<TooltipLine> tooltips, Mod mod)
-        {
-            const string baseKey = "Mods.ExpansionKele.Items.ArknightsItem.Accessories.ArtsFighterChip.";
-
-            bool expanded = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
-            int level = Main.LocalPlayer.GetModPlayer<ArtsFighterChipPlayer>().Level;
-
-            string head = Language.GetTextValue(baseKey + "InactiveHint");
-            string equipped = Language.GetTextValue(baseKey + "EquippedDetailed");
-            string favorited = Language.GetTextValue(baseKey + "FavoritedDetailed");
-            string noStack = Language.GetTextValue(baseKey + "NoStackHint");
-
-            string body = expanded
-                ? head + "\n" + equipped + "\n" + favorited + "\n" + noStack
-                : head + "\n" + (level == 1 || level == 2 ? favorited : equipped) + "\n" + noStack + "\n"
-                    + Language.GetTextValue(baseKey + "ShiftHint");
-
-            tooltips.Add(new TooltipLine(mod, "ArtsFighterChipDynamic", body));
-        }
     }
 }

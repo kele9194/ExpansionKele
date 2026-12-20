@@ -9,7 +9,7 @@ namespace ExpansionKele.Global
     /// 速射手芯片一族的结算逻辑，两种效果：
     /// <list type="bullet">
     /// <item><b>对空中目标增伤</b>：芯片档就有（贴「优先攻击空中单位」的方舟定义）。</item>
-    /// <item><b>叠层削防</b>：只有<b>模组档</b>才有（收藏模组 5 点 / 装备模组 15 点），
+    /// <item><b>叠层削防</b>：只有<b>模组档</b>才有（上限 15 点），
     /// 每击中该 NPC 一次 +1，走 <c>HitModifiers.Defense.Flat</c>。</item>
     /// </list>
     /// <para/>
@@ -22,9 +22,6 @@ namespace ExpansionKele.Global
 
         /// <summary>装备模组时的削减上限：15 点。</summary>
         public const int MaxDefenseReduction = 15;
-
-        /// <summary>仅收藏模组时的削减上限：5 点。</summary>
-        public const int FavoritedDefenseReduction = 5;
 
         /// <summary>
         /// 当前已累计削减的防御点数。
@@ -86,7 +83,7 @@ namespace ExpansionKele.Global
         }
 
         /// <summary>
-        /// 全队当前的削防上限：装备模组 15 点，仅收藏模组 5 点，其余（含只拿芯片）为 0。
+        /// 全队当前的削防上限：装备模组 15 点，其余（含只拿芯片）为 0。
         /// 层数挂在敌人身上全队共享，所以取队伍中的最大值。
         /// </summary>
         private static int GetTeamReductionCap()
@@ -100,9 +97,7 @@ namespace ExpansionKele.Global
                     continue;
 
                 int module = p.GetModPlayer<RapidFireChipPlayer>().ModuleLevel;
-                int playerCap = module == 4 ? MaxDefenseReduction
-                    : module == 2 ? FavoritedDefenseReduction
-                    : 0;
+                int playerCap = module == 4 ? MaxDefenseReduction : 0;
 
                 if (playerCap > cap)
                     cap = playerCap;
@@ -123,7 +118,7 @@ namespace ExpansionKele.Global
 
             int cap = GetTeamReductionCap();
 
-            // 从「装备模组」退回「收藏模组」时，已有的层数要立刻被压回 5。
+            // 卸下模组后上限降为 0，已有的层数要立刻压回。
             if (defenseReduction > cap)
                 defenseReduction = cap;
 

@@ -190,6 +190,11 @@ FadeHitDebuff: {
 	DisplayName: Fade Hit Debuff
 }
 
+NoRegen: {
+	DisplayName: No-Regen
+	Description: Cannot regenerate life naturally
+}
+
 SelfRedemptionHitBuff: {
 	Description: Mods.ExpansionKele.Buff.SelfRedemptionHitBuff.Description
 	DisplayName: Self Redemption Hit Buff

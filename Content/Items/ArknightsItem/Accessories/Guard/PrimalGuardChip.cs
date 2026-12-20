@@ -1,11 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
+using ExpansionKele.Content.Customs.Arknights;
 using ExpansionKele.Content.Items.ArknightsItem.Materials;
 using ExpansionKele.Global;
 
@@ -31,7 +30,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
     /// 后者的内部 <c>CalculateHitInfo</c> 会算防御，只有手动构造 <see cref="NPC.HitInfo"/> 才是无视防御。
     /// 代价是这条伤害不会回调 <c>ModifyHitNPC</c> / <c>OnHitNPC</c>（这正是我们要的：不会递归、也不会再叠损伤）。
     /// </summary>
-    public class PrimalGuardChip : ModItem
+    public class PrimalGuardChip : ChipItemBase
     {
         /// <summary>装备档：常驻近战伤害加成（加算池）。</summary>
         public const float EquippedMeleeBonus = 0.10f;
@@ -57,27 +56,13 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// <summary>引爆后该目标不再累积损伤的帧数（480 帧 = 8 秒），同时也是真伤期长度。</summary>
         public const int BurstCooldownFrames = 480;
 
-        public override string LocalizationCategory => "Items.ArknightsItem.Accessories";
+        /// <summary>本源近卫芯片的状态类。</summary>
+        protected override ChipPlayerBase GetChipPlayer(Player player)
+            => player.GetModPlayer<PrimalGuardChipPlayer>();
 
-        public override void SetDefaults()
-        {
-            Item.width = 24;
-            Item.height = 24;
-            Item.value = Item.buyPrice(gold: 1);
-            Item.rare = ItemRarityID.Purple;
-            Item.accessory = true;
-        }
+        protected override int Rarity => ItemRarityID.Purple;
 
-        public override void UpdateAccessory(Player player, bool hideVisual)
-        {
-            player.GetModPlayer<PrimalGuardChipPlayer>().chipEquipped = true;
-        }
-
-        public override void UpdateInventory(Player player)
-        {
-            if (Item.favorited)
-                player.GetModPlayer<PrimalGuardChipPlayer>().chipFavorited = true;
-        }
+        protected override int SellPrice => Item.buyPrice(gold: 1);
 
         public override void AddRecipes()
         {
@@ -92,36 +77,14 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 .AddTile(TileID.LunarCraftingStation)
                 .Register();
         }
-
-        public override void ModifyTooltips(List<TooltipLine> tooltips)
-        {
-            PrimalGuardChipPlayer.AddDynamicTooltips(tooltips, Mod);
-        }
     }
 
     /// <summary>本源近卫芯片的状态：一档装备 / 一档收藏。</summary>
-    public class PrimalGuardChipPlayer : ModPlayer
+    public class PrimalGuardChipPlayer : ChipPlayerBase
     {
-        /// <summary>本帧是否装备了本源近卫芯片。</summary>
-        public bool chipEquipped;
+        protected override int ChipType => ModContent.ItemType<PrimalGuardChip>();
 
-        /// <summary>本帧是否有本源近卫芯片被收藏在背包里。</summary>
-        public bool chipFavorited;
-
-        /// <summary>本帧是否装备了本源近卫芯片模组（预留）。</summary>
-        public bool moduleEquipped;
-
-        /// <summary>本帧是否有本源近卫芯片模组被收藏（预留）。</summary>
-        public bool moduleFavorited;
-
-        /// <summary>
-        /// 生效档位：0 = 无，1 = 收藏芯片，2 = 收藏模组，3 = 装备芯片，4 = 装备模组。
-        /// </summary>
-        public int Level =>
-            moduleEquipped ? 4 : chipEquipped ? 3 : moduleFavorited ? 2 : chipFavorited ? 1 : 0;
-
-        /// <summary>是否处于装备档（3 / 4）。</summary>
-        public bool IsEquipped => Level >= 3;
+        public override int Subclass => (int)GuardSubclass.PrimalGuard;
 
         private float AccumulationRatio => IsEquipped
             ? PrimalGuardChip.EquippedAccumulationRatio
@@ -130,14 +93,6 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         private float BurstRatio => IsEquipped
             ? PrimalGuardChip.EquippedBurstRatio
             : PrimalGuardChip.FavoritedBurstRatio;
-
-        public override void ResetEffects()
-        {
-            chipEquipped = false;
-            chipFavorited = false;
-            moduleEquipped = false;
-            moduleFavorited = false;
-        }
 
         public override void PostUpdateMiscEffects()
         {
@@ -240,28 +195,5 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
             }
         }
 
-        /// <summary>
-        /// 默认只显示当前生效的那一套（未激活时预览装备档），
-        /// 按住 Shift 时同时展开装备与收藏两套完整效果。
-        /// </summary>
-        public static void AddDynamicTooltips(List<TooltipLine> tooltips, Mod mod)
-        {
-            const string baseKey = "Mods.ExpansionKele.Items.ArknightsItem.Accessories.PrimalGuardChip.";
-
-            bool expanded = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
-            int level = Main.LocalPlayer.GetModPlayer<PrimalGuardChipPlayer>().Level;
-
-            string head = Language.GetTextValue(baseKey + "InactiveHint");
-            string equipped = Language.GetTextValue(baseKey + "EquippedDetailed");
-            string favorited = Language.GetTextValue(baseKey + "FavoritedDetailed");
-            string noStack = Language.GetTextValue(baseKey + "NoStackHint");
-
-            string body = expanded
-                ? head + "\n" + equipped + "\n" + favorited + "\n" + noStack
-                : head + "\n" + (level == 1 || level == 2 ? favorited : equipped) + "\n" + noStack + "\n"
-                    + Language.GetTextValue(baseKey + "ShiftHint");
-
-            tooltips.Add(new TooltipLine(mod, "PrimalGuardChipDynamic", body));
-        }
     }
 }

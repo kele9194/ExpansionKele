@@ -504,3 +504,40 @@ TomorrowsEdge: {
 	HudStageThanatos: Thanatos
 	HudStageOrpheus: Orpheus
 }
+
+IaiSpiritBlade: {
+	DisplayName: Iai Spirit Blade
+	Tooltip:
+		'''
+		Swings out blade light in the form of an energy sword
+		The light fades from deep crimson to red, with a white edge
+		Each swing that deals damage grants 1 SP, up to 8
+		[RMB] At full SP, sheathe into a guard for up to 4 seconds; cannot attack while guarding, RMB again to cancel
+		[SP drain] SP drains while guarding and is emptied when the guard ends (4s / cancel / counter)
+		[Shield] The guard grants 1 shield, consumed only by damage that has a source
+		[Counter] When the shield triggers, unleash a 4-hit slash on the source (2.4x damage per hit) and end the guard immediately
+		[Kill refund] Killing an enemy with the counter refunds 5 SP
+		[Musha] Natural life regeneration is disabled while held; swings restore 4% of missing life; at up to 70% life lost, up to 50% defense and 50% attack speed
+		[Musha exclusivity] The Musha Chip is suppressed while holding this weapon
+		---An Arknights memorial weapon
+		'''
+}
+
+GravityStaff: {
+	Tooltip:
+		'''
+		A staff that bends gravity, said to have belonged to a messenger
+		The stars stand for her wish, and for the strength she grew into
+		[SP] Builds 1 point per second while held, up to 20
+		[Right-click] At full SP, dash 720 pixels toward the cursor (invincible, passing through terrain); on landing you snap back to the starting point and enter a 15-second skill state
+			Enemies within 240 pixels on either side of the dash path are suspended for 5 seconds (7.5 for flyers), unable to act meanwhile
+			During the skill state, damage x1.6 and use speed x1.3
+			Left-click strikes multiple targets at once; bolts have weak homing and lock onto enemies within 120 degrees and 600 pixels ahead
+			3 targets by default, 5 if a flyer is in range; fewer targets grant extra bolts as compensation
+		[Weight] A value based on hitbox size that affects suspension time; above 3 the duration is halved, bosses count as +1
+		[Weightless] Struck enemies are weightless for 15 seconds, lowering their weight by 1
+		[Skyward] Wing time drains 50% slower while held
+		---An Arknights memorial weapon
+		'''
+	DisplayName: Above the Floating Earth
+}

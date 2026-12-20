@@ -7,3 +7,8 @@ GuardBaseChip: {
 	DisplayName: Guard Base Chip
 	Tooltip: Used to craft guard-class chips
 }
+
+DefenderBaseChip: {
+	DisplayName: Defender Base Chip
+	Tooltip: Used to craft defender-class chips
+}

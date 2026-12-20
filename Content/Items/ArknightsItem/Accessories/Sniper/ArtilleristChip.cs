@@ -1,9 +1,7 @@
-using System.Collections.Generic;
-using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
+using ExpansionKele.Content.Customs.Arknights;
 using ExpansionKele.Content.Items.ArknightsItem.Materials;
 
 namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Sniper
@@ -18,7 +16,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Sniper
     /// 结算逻辑在 <see cref="ExpansionKele.Global.ArtilleristChipGlobalNPC"/>，
     /// 「每发弹幕只炸一次」的标记在 <see cref="ExpansionKele.Global.ArtilleristChipGlobalProjectile"/>。
     /// </summary>
-    public class ArtilleristChip : ModItem
+    public class ArtilleristChip : ChipItemBase
     {
         /// <summary>装备档：远程伤害加成。</summary>
         public const float EquippedRangedBonus = 0.10f;
@@ -32,27 +30,13 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Sniper
         /// <summary>收藏档：溅射伤害占弹幕面板伤害的比例。</summary>
         public const float FavoritedBlastRatio = 0.15f;
 
-        public override string LocalizationCategory => "Items.ArknightsItem.Accessories";
+        /// <summary>炮手芯片的状态类。</summary>
+        protected override ChipPlayerBase GetChipPlayer(Player player)
+            => player.GetModPlayer<ArtilleristChipPlayer>();
 
-        public override void SetDefaults()
-        {
-            Item.width = 24;
-            Item.height = 24;
-            Item.value = Item.buyPrice(silver: 60);
-            Item.rare = ItemRarityID.LightRed;
-            Item.accessory = true;
-        }
+        protected override int Rarity => ItemRarityID.LightRed;
 
-        public override void UpdateAccessory(Player player, bool hideVisual)
-        {
-            player.GetModPlayer<ArtilleristChipPlayer>().chipEquipped = true;
-        }
-
-        public override void UpdateInventory(Player player)
-        {
-            if (Item.favorited)
-                player.GetModPlayer<ArtilleristChipPlayer>().chipFavorited = true;
-        }
+        protected override int SellPrice => Item.buyPrice(silver: 60);
 
         public override void AddRecipes()
         {
@@ -63,67 +47,27 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Sniper
                 .AddTile(TileID.AdamantiteForge)
                 .Register();
         }
-
-        public override void ModifyTooltips(List<TooltipLine> tooltips)
-        {
-            ArtilleristChipPlayer.AddDynamicTooltips(tooltips, Mod);
-        }
     }
 
-    /// <summary>炮手芯片的状态：一档装备 / 一档收藏。</summary>
-    public class ArtilleristChipPlayer : ModPlayer
+    /// <summary>
+    /// 炮手芯片的状态。档位与近卫芯片统一，模组档位预留。
+    /// </summary>
+    public class ArtilleristChipPlayer : ChipPlayerBase
     {
-        /// <summary>本帧是否装备了炮手芯片。</summary>
-        public bool chipEquipped;
+        protected override int ChipType => ModContent.ItemType<ArtilleristChip>();
 
-        /// <summary>本帧是否有炮手芯片被收藏在背包里。</summary>
-        public bool chipFavorited;
-
-        /// <summary>生效档位：0 = 无，1 = 收藏，2 = 装备。</summary>
-        public int Level => chipEquipped ? 2 : chipFavorited ? 1 : 0;
-
-        /// <summary>是否处于装备档（决定用装备那套数值）。</summary>
-        public bool IsEquipped => chipEquipped;
-
-        public override void ResetEffects()
-        {
-            chipEquipped = false;
-            chipFavorited = false;
-        }
+        public override int Subclass => (int)SniperSubclass.Artillerist;
 
         public override void PostUpdateMiscEffects()
         {
             int level = Level;
-            if (level == 0)
+            if (level <= 0)
                 return;
 
-            Player.GetDamage(DamageClass.Ranged) += level == 2
+            Player.GetDamage(DamageClass.Ranged) += level >= 3
                 ? ArtilleristChip.EquippedRangedBonus
                 : ArtilleristChip.FavoritedRangedBonus;
         }
 
-        /// <summary>
-        /// 默认只显示当前生效的那一套（未激活时预览装备档），
-        /// 按住 Shift 时同时展开装备与收藏两套完整效果。
-        /// </summary>
-        public static void AddDynamicTooltips(List<TooltipLine> tooltips, Mod mod)
-        {
-            const string baseKey = "Mods.ExpansionKele.Items.ArknightsItem.Accessories.ArtilleristChip.";
-
-            bool expanded = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
-            int level = Main.LocalPlayer.GetModPlayer<ArtilleristChipPlayer>().Level;
-
-            string head = Language.GetTextValue(baseKey + "InactiveHint");
-            string equipped = Language.GetTextValue(baseKey + "EquippedDetailed");
-            string favorited = Language.GetTextValue(baseKey + "FavoritedDetailed");
-            string noStack = Language.GetTextValue(baseKey + "NoStackHint");
-
-            string body = expanded
-                ? head + "\n" + equipped + "\n" + favorited + "\n" + noStack
-                : head + "\n" + (level == 1 ? favorited : equipped) + "\n" + noStack + "\n"
-                    + Language.GetTextValue(baseKey + "ShiftHint");
-
-            tooltips.Add(new TooltipLine(mod, "ArtilleristChipDynamic", body));
-        }
     }
 }

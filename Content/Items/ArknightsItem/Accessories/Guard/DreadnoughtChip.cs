@@ -1,10 +1,8 @@
-using System.Collections.Generic;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
+using ExpansionKele.Content.Customs.Arknights;
 using ExpansionKele.Content.Items.ArknightsItem.Materials;
 
 namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
@@ -18,7 +16,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
     /// <para/>
     /// 结算逻辑在 <see cref="ExpansionKele.Global.DreadnoughtChipGlobalNPC"/>。
     /// </summary>
-    public class DreadnoughtChip : ModItem
+    public class DreadnoughtChip : ChipItemBase
     {
         /// <summary>装备档：近战伤害加成。</summary>
         public const float EquippedMeleeBonus = 0.05f;
@@ -35,27 +33,11 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// <summary>判定半径（像素），以玩家为圆心。</summary>
         public const float SoleRange = 300f;
 
-        public override string LocalizationCategory => "Items.ArknightsItem.Accessories";
+        /// <summary>无畏者芯片的状态类。</summary>
+        protected override ChipPlayerBase GetChipPlayer(Player player)
+            => player.GetModPlayer<DreadnoughtChipPlayer>();
 
-        public override void SetDefaults()
-        {
-            Item.width = 24;
-            Item.height = 24;
-            Item.value = Item.buyPrice(silver: 40);
-            Item.rare = ItemRarityID.Pink;
-            Item.accessory = true;
-        }
-
-        public override void UpdateAccessory(Player player, bool hideVisual)
-        {
-            player.GetModPlayer<DreadnoughtChipPlayer>().chipEquipped = true;
-        }
-
-        public override void UpdateInventory(Player player)
-        {
-            if (Item.favorited)
-                player.GetModPlayer<DreadnoughtChipPlayer>().chipFavorited = true;
-        }
+        protected override int Rarity => ItemRarityID.Pink;
 
         public override void AddRecipes()
         {
@@ -66,51 +48,19 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 .AddTile(TileID.WorkBenches)
                 .Register();
         }
-
-        public override void ModifyTooltips(List<TooltipLine> tooltips)
-        {
-            DreadnoughtChipPlayer.AddDynamicTooltips(tooltips, Mod);
-        }
     }
 
     /// <summary>无畏者芯片的状态：一档装备 / 一档收藏。</summary>
-    public class DreadnoughtChipPlayer : ModPlayer
+    public class DreadnoughtChipPlayer : ChipPlayerBase
     {
-        /// <summary>本帧是否装备了无畏者芯片。</summary>
-        public bool chipEquipped;
+        protected override int ChipType => ModContent.ItemType<DreadnoughtChip>();
 
-        /// <summary>本帧是否有无畏者芯片被收藏在背包里。</summary>
-        public bool chipFavorited;
-
-        /// <summary>本帧是否装备了无畏者芯片模组。</summary>
-        public bool moduleEquipped;
-
-        /// <summary>本帧是否有无畏者芯片模组被收藏在背包里。</summary>
-        public bool moduleFavorited;
-
-        /// <summary>
-        /// 生效档位：0 = 无，1 = 收藏芯片，2 = 收藏模组，3 = 装备芯片，4 = 装备模组。
-        /// <para/>
-        /// 模组是芯片的上位替代：同档时模组优先，所以「装备芯片(3)」也低于「装备模组(4)」。
-        /// </summary>
-        public int Level =>
-            moduleEquipped ? 4 : chipEquipped ? 3 : moduleFavorited ? 2 : chipFavorited ? 1 : 0;
-
-        /// <summary>是否处于装备档（3 / 4），决定用装备那套数值。</summary>
-        public bool IsEquipped => Level >= 3;
-
-        public override void ResetEffects()
-        {
-            chipEquipped = false;
-            chipFavorited = false;
-            moduleEquipped = false;
-            moduleFavorited = false;
-        }
+        public override int Subclass => (int)GuardSubclass.Dreadnought;
 
         public override void PostUpdateMiscEffects()
         {
             int level = Level;
-            if (level == 0)
+            if (level <= 0)
                 return;
 
             Player.GetDamage(DamageClass.Melee) += level >= 3
@@ -136,7 +86,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 return;
             }
 
-            MarkedTargetWhoAmI = Level == 0 ? -1 : FindMarkedTargetIndex(Player);
+            MarkedTargetWhoAmI = Level <= 0 ? -1 : FindMarkedTargetIndex(Player);
         }
 
         /// <summary>
@@ -147,7 +97,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// </summary>
         public static int FindMarkedTargetIndex(Player player)
         {
-            // TODO: 模组芯片上线后，在此按 moduleEquipped / moduleFavorited 分支到「圈内最近」规则。
+            // TODO: 模组芯片上线后，在此分支到「圈内最近」规则。
             return FindSoleTargetIndex(player);
         }
 
@@ -190,28 +140,5 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
             => npc.active && !npc.friendly && !npc.immortal && !npc.dontTakeDamage
                 && npc.type != NPCID.TargetDummy;
 
-        /// <summary>
-        /// 默认只显示当前生效的那一套（未激活时预览装备档），
-        /// 按住 Shift 时同时展开装备与收藏两套完整效果。
-        /// </summary>
-        public static void AddDynamicTooltips(List<TooltipLine> tooltips, Mod mod)
-        {
-            const string baseKey = "Mods.ExpansionKele.Items.ArknightsItem.Accessories.DreadnoughtChip.";
-
-            bool expanded = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
-            int level = Main.LocalPlayer.GetModPlayer<DreadnoughtChipPlayer>().Level;
-
-            string head = Language.GetTextValue(baseKey + "InactiveHint");
-            string equipped = Language.GetTextValue(baseKey + "EquippedDetailed");
-            string favorited = Language.GetTextValue(baseKey + "FavoritedDetailed");
-            string noStack = Language.GetTextValue(baseKey + "NoStackHint");
-
-            string body = expanded
-                ? head + "\n" + equipped + "\n" + favorited + "\n" + noStack
-                : head + "\n" + (level == 1 || level == 2 ? favorited : equipped) + "\n" + noStack + "\n"
-                    + Language.GetTextValue(baseKey + "ShiftHint");
-
-            tooltips.Add(new TooltipLine(mod, "DreadnoughtChipDynamic", body));
-        }
     }
 }

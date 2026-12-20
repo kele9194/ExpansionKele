@@ -1,10 +1,8 @@
-using System.Collections.Generic;
-using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 using ExpansionKele.Content.Customs;
+using ExpansionKele.Content.Customs.Arknights;
 using ExpansionKele.Content.Items.ArknightsItem.Materials;
 
 namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
@@ -25,7 +23,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
     /// <c>DefenseEffectiveness *= 0f</c> 兜底 —— 后者的每帧重置点独立于 <c>statDefense</c>，
     /// 因此不会被其它 <see cref="ModPlayer"/> 在 <c>PostUpdateEquips</c> 里加回防御而失效。
     /// </summary>
-    public class CrusherChip : ModItem
+    public class CrusherChip : ChipItemBase
     {
         /// <summary>装备档：常驻近战伤害加成（加算池）。</summary>
         public const float EquippedMeleeBonus = 0.20f;
@@ -50,27 +48,13 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// <summary>收藏档：受伤后回复该次伤害的比例。</summary>
         public const float FavoritedHealRatio = 0.05f;
 
-        public override string LocalizationCategory => "Items.ArknightsItem.Accessories";
+        /// <summary>重剑手芯片的状态类。</summary>
+        protected override ChipPlayerBase GetChipPlayer(Player player)
+            => player.GetModPlayer<CrusherChipPlayer>();
 
-        public override void SetDefaults()
-        {
-            Item.width = 24;
-            Item.height = 24;
-            Item.value = Item.buyPrice(gold: 1);
-            Item.rare = ItemRarityID.Lime;
-            Item.accessory = true;
-        }
+        protected override int Rarity => ItemRarityID.Lime;
 
-        public override void UpdateAccessory(Player player, bool hideVisual)
-        {
-            player.GetModPlayer<CrusherChipPlayer>().chipEquipped = true;
-        }
-
-        public override void UpdateInventory(Player player)
-        {
-            if (Item.favorited)
-                player.GetModPlayer<CrusherChipPlayer>().chipFavorited = true;
-        }
+        protected override int SellPrice => Item.buyPrice(gold: 1);
 
         public override void AddRecipes()
         {
@@ -81,46 +65,21 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 .AddTile(TileID.MythrilAnvil)
                 .Register();
         }
-
-        public override void ModifyTooltips(List<TooltipLine> tooltips)
-        {
-            CrusherChipPlayer.AddDynamicTooltips(tooltips, Mod);
-        }
     }
 
     /// <summary>重剑手芯片的状态：一档装备 / 一档收藏。</summary>
-    public class CrusherChipPlayer : ModPlayer
+    public class CrusherChipPlayer : ChipPlayerBase
     {
-        /// <summary>本帧是否装备了重剑手芯片。</summary>
-        public bool chipEquipped;
+        protected override int ChipType => ModContent.ItemType<CrusherChip>();
 
-        /// <summary>本帧是否有重剑手芯片被收藏在背包里。</summary>
-        public bool chipFavorited;
-
-        /// <summary>本帧是否装备了重剑手芯片模组（预留）。</summary>
-        public bool moduleEquipped;
-
-        /// <summary>本帧是否有重剑手芯片模组被收藏（预留）。</summary>
-        public bool moduleFavorited;
+        public override int Subclass => (int)GuardSubclass.Crusher;
 
         /// <summary>归零前的防御值。归零之后读不到，所以每帧在 <see cref="PostUpdateEquips"/> 里先存一份。</summary>
         public int CachedDefense { get; private set; }
 
-        /// <summary>
-        /// 生效档位：0 = 无，1 = 收藏芯片，2 = 收藏模组，3 = 装备芯片，4 = 装备模组。
-        /// </summary>
-        public int Level =>
-            moduleEquipped ? 4 : chipEquipped ? 3 : moduleFavorited ? 2 : chipFavorited ? 1 : 0;
-
-        /// <summary>是否处于装备档（3 / 4）。</summary>
-        public bool IsEquipped => Level >= 3;
-
         public override void ResetEffects()
         {
-            chipEquipped = false;
-            chipFavorited = false;
-            moduleEquipped = false;
-            moduleFavorited = false;
+            base.ResetEffects();
             CachedDefense = 0;
         }
 
@@ -172,28 +131,5 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 Player.Heal(heal);
         }
 
-        /// <summary>
-        /// 默认只显示当前生效的那一套（未激活时预览装备档），
-        /// 按住 Shift 时同时展开装备与收藏两套完整效果。
-        /// </summary>
-        public static void AddDynamicTooltips(List<TooltipLine> tooltips, Mod mod)
-        {
-            const string baseKey = "Mods.ExpansionKele.Items.ArknightsItem.Accessories.CrusherChip.";
-
-            bool expanded = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
-            int level = Main.LocalPlayer.GetModPlayer<CrusherChipPlayer>().Level;
-
-            string head = Language.GetTextValue(baseKey + "InactiveHint");
-            string equipped = Language.GetTextValue(baseKey + "EquippedDetailed");
-            string favorited = Language.GetTextValue(baseKey + "FavoritedDetailed");
-            string noStack = Language.GetTextValue(baseKey + "NoStackHint");
-
-            string body = expanded
-                ? head + "\n" + equipped + "\n" + favorited + "\n" + noStack
-                : head + "\n" + (level == 1 || level == 2 ? favorited : equipped) + "\n" + noStack + "\n"
-                    + Language.GetTextValue(baseKey + "ShiftHint");
-
-            tooltips.Add(new TooltipLine(mod, "CrusherChipDynamic", body));
-        }
     }
 }

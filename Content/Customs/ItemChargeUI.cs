@@ -16,6 +16,12 @@ namespace ExpansionKele.Content.Customs
     {
         float GetCurrentCharge();
         float GetMaxCharge();
+
+        /// <summary>
+        /// 是否处于「激发」状态（例如技能生效中）。为 <see langword="true"/> 时充能条改用黄色。
+        /// <para>默认 <see langword="false"/>：现有武器不需要改实现，只有需要区分激发的武器才重写。</para>
+        /// </summary>
+        bool IsCharged => false;
     }
 
     internal class ItemChargeBarElement : UIElement
@@ -24,6 +30,16 @@ namespace ExpansionKele.Content.Customs
         private Vector2 _dragOffset;
         private bool _isDragging;
         private static Vector2 _position = new Vector2(-1, -1); // 使用(-1, -1)表示使用默认位置
+
+        /// <summary>充能中 / 已满未激发的填充色：RAc SP 技力条的 <c>#9EAF40</c>（alpha 沿用原值 180）。</summary>
+        public static readonly Color ChargeFillColor = new Color(0x9E, 0xAF, 0x40, 180);
+
+        /// <summary>激发状态（技能生效中）的填充色：RAc SP 技力条的 <c>#AF790F</c>。</summary>
+        public static readonly Color ChargedFillColor = new Color(0xAF, 0x79, 0x0F, 180);
+
+        /// <summary>手持物是否处于激发状态。</summary>
+        private static bool IsCharged(Player player)
+            => player.HeldItem?.ModItem is IChargeableItem chargeable && chargeable.IsCharged;
 
         public ItemChargeBarElement()
         {
@@ -149,9 +165,9 @@ namespace ExpansionKele.Content.Customs
                         BarHeight
                     );
                     
-                    // 根据填充比例调整颜色，从浅绿到深绿，并添加透明度
-                    Color fillColor = new Color(0, (byte)(100 + 155 * fillRatio), 0, 180); // 第四个参数是alpha通道，控制透明度
-                    spriteBatch.Draw(TextureAssets.MagicPixel.Value, barFill, fillColor * 0.6f); // 添加透明度
+                    // 配色取自 RAc 的 SP 技力条：充能中 #9EAF40，激发中 #AF790F。
+                    Color fillColor = IsCharged(player) ? ChargedFillColor : ChargeFillColor;
+                    spriteBatch.Draw(TextureAssets.MagicPixel.Value, barFill, fillColor * 0.6f); // 填充色自带 alpha=180
                 }
 
                 // 绘制边框
@@ -167,8 +183,10 @@ namespace ExpansionKele.Content.Customs
 
                 // 绘制文字阴影以提高可读性
                 spriteBatch.DrawString(FontAssets.MouseText.Value, chargeText, textPosition + new Vector2(1, 1), Color.Black, 0f, Vector2.Zero, 0.7f, SpriteEffects.None, 0f);
-                // 绘制主文字，根据充能状态改变颜色：0/max为红色，max/max为绿色
-                Color textColor = currentCharge <= 0 ? Color.Red : (currentCharge >= maxCharge ? Color.Green : Color.White);
+                // 文字颜色：0 = 红；激发 = 黄；满 = 充能绿；其余白。
+                Color textColor = currentCharge <= 0
+                    ? Color.Red
+                    : (IsCharged(player) ? ChargedFillColor : (currentCharge >= maxCharge ? ChargeFillColor : Color.White));
                 spriteBatch.DrawString(FontAssets.MouseText.Value, chargeText, textPosition, textColor, 0f, Vector2.Zero, 0.7f, SpriteEffects.None, 0f);
             }
             

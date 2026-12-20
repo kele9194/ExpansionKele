@@ -1,10 +1,8 @@
-using System.Collections.Generic;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
+using ExpansionKele.Content.Customs.Arknights;
 using ExpansionKele.Content.Items.ArknightsItem.Materials;
 
 namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
@@ -20,7 +18,7 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
     /// 设计意图：近战一次挥动本来就会命中相邻的多个敌人，按「人数」而非「距离」给档，
     /// 玩家看到的是「人越多越猛」而不是「越远越疼」，也与方舟强攻手「挡 3」的语义一致。
     /// </summary>
-    public class CenturionChip : ModItem
+    public class CenturionChip : ChipItemBase
     {
         /// <summary>装备档：常驻近战伤害加成（加算池）。</summary>
         public const float EquippedMeleeBonus = 0.06f;
@@ -44,27 +42,9 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         /// <summary>加成档位上限：3 人及以上统一按最高档。</summary>
         public const int MaxMarked = 3;
 
-        public override string LocalizationCategory => "Items.ArknightsItem.Accessories";
-
-        public override void SetDefaults()
-        {
-            Item.width = 24;
-            Item.height = 24;
-            Item.value = Item.buyPrice(silver: 40);
-            Item.rare = ItemRarityID.Orange;
-            Item.accessory = true;
-        }
-
-        public override void UpdateAccessory(Player player, bool hideVisual)
-        {
-            player.GetModPlayer<CenturionChipPlayer>().chipEquipped = true;
-        }
-
-        public override void UpdateInventory(Player player)
-        {
-            if (Item.favorited)
-                player.GetModPlayer<CenturionChipPlayer>().chipFavorited = true;
-        }
+        /// <summary>强攻手芯片的状态类。</summary>
+        protected override ChipPlayerBase GetChipPlayer(Player player)
+            => player.GetModPlayer<CenturionChipPlayer>();
 
         public override void AddRecipes()
         {
@@ -75,49 +55,19 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
                 .AddTile(TileID.Anvils)
                 .Register();
         }
-
-        public override void ModifyTooltips(List<TooltipLine> tooltips)
-        {
-            CenturionChipPlayer.AddDynamicTooltips(tooltips, Mod);
-        }
     }
 
     /// <summary>强攻手芯片的状态：一档装备 / 一档收藏。</summary>
-    public class CenturionChipPlayer : ModPlayer
+    public class CenturionChipPlayer : ChipPlayerBase
     {
-        /// <summary>本帧是否装备了强攻手芯片。</summary>
-        public bool chipEquipped;
+        protected override int ChipType => ModContent.ItemType<CenturionChip>();
 
-        /// <summary>本帧是否有强攻手芯片被收藏在背包里。</summary>
-        public bool chipFavorited;
-
-        /// <summary>本帧是否装备了强攻手芯片模组（预留）。</summary>
-        public bool moduleEquipped;
-
-        /// <summary>本帧是否有强攻手芯片模组被收藏（预留）。</summary>
-        public bool moduleFavorited;
-
-        /// <summary>
-        /// 生效档位：0 = 无，1 = 收藏芯片，2 = 收藏模组，3 = 装备芯片，4 = 装备模组。
-        /// </summary>
-        public int Level =>
-            moduleEquipped ? 4 : chipEquipped ? 3 : moduleFavorited ? 2 : chipFavorited ? 1 : 0;
-
-        /// <summary>是否处于装备档（3 / 4）。</summary>
-        public bool IsEquipped => Level >= 3;
-
-        public override void ResetEffects()
-        {
-            chipEquipped = false;
-            chipFavorited = false;
-            moduleEquipped = false;
-            moduleFavorited = false;
-        }
+        public override int Subclass => (int)GuardSubclass.Centurion;
 
         public override void PostUpdateMiscEffects()
         {
             int level = Level;
-            if (level == 0)
+            if (level <= 0)
                 return;
 
             // 常驻增伤走加算池，与斗士 / 无畏者一致，后期随玩家属性自然稀释。
@@ -166,29 +116,5 @@ namespace ExpansionKele.Content.Items.ArknightsItem.Accessories.Guard
         private static bool IsMarkable(NPC npc)
             => npc.active && !npc.friendly && !npc.immortal && !npc.dontTakeDamage
                 && npc.type != NPCID.TargetDummy;
-
-        /// <summary>
-        /// 默认只显示当前生效的那一套（未激活时预览装备档），
-        /// 按住 Shift 时同时展开装备与收藏两套完整效果。
-        /// </summary>
-        public static void AddDynamicTooltips(List<TooltipLine> tooltips, Mod mod)
-        {
-            const string baseKey = "Mods.ExpansionKele.Items.ArknightsItem.Accessories.CenturionChip.";
-
-            bool expanded = Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
-            int level = Main.LocalPlayer.GetModPlayer<CenturionChipPlayer>().Level;
-
-            string head = Language.GetTextValue(baseKey + "InactiveHint");
-            string equipped = Language.GetTextValue(baseKey + "EquippedDetailed");
-            string favorited = Language.GetTextValue(baseKey + "FavoritedDetailed");
-            string noStack = Language.GetTextValue(baseKey + "NoStackHint");
-
-            string body = expanded
-                ? head + "\n" + equipped + "\n" + favorited + "\n" + noStack
-                : head + "\n" + (level == 1 || level == 2 ? favorited : equipped) + "\n" + noStack + "\n"
-                    + Language.GetTextValue(baseKey + "ShiftHint");
-
-            tooltips.Add(new TooltipLine(mod, "CenturionChipDynamic", body));
-        }
     }
 }
